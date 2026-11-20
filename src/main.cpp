@@ -255,7 +255,11 @@ int main (int argc, char **argv) {
         using namespace TagLib;
 
         constexpr std::string_view logPrefix { "(api/undo): " };
-        json j = json::parse(req.body);
+        json j = json::parse(req.body, nullptr, false);
+        if (j.is_discarded() || !j.is_object()) {
+            CROW_LOG_ERROR << logPrefix << http::messages::invalidJson;
+            return crow::response { 400, http::messages::invalidJson.data() };
+        }
 
         crow::response response { 500, http::messages::internalError.data() };
 
@@ -428,7 +432,11 @@ int main (int argc, char **argv) {
 
         constexpr std::string_view logPrefix { "(api/edittag): " };
         if (!req.body.empty()) {
-            const ordered_json body = json::parse(req.body);
+            const ordered_json body = json::parse(req.body, nullptr, false);
+            if (body.is_discarded() || !body.is_object()) {
+                CROW_LOG_ERROR << logPrefix << http::messages::invalidJson;
+                return crow::response { 400, http::messages::invalidJson.data() };
+            }
 
             clef::TagChangeRequest tagStruct {
                 .filePath = body.value("path", clef::jsonMissingValue.data()),
@@ -483,7 +491,11 @@ int main (int argc, char **argv) {
         constexpr std::string_view logPrefix { "(api/addfieldtag): " };
 
         if (!req.body.empty()) {
-            const ordered_json body = json::parse(req.body);
+            const ordered_json body = json::parse(req.body, nullptr, false);
+            if (body.is_discarded() || !body.is_object()) {
+                CROW_LOG_ERROR << logPrefix << http::messages::invalidJson;
+                return crow::response { 400, http::messages::invalidJson.data() };
+            }
 
             clef::TagChangeRequest tagStruct {
                 .filePath = body.value("path", clef::jsonMissingValue.data()),
@@ -538,7 +550,11 @@ int main (int argc, char **argv) {
         constexpr std::string_view logPrefix { "(api/removefieldtag): " };
 
         if (!req.body.empty()) {
-            const ordered_json body = json::parse(req.body);
+            const ordered_json body = json::parse(req.body, nullptr, false);
+            if (body.is_discarded() || !body.is_object()) {
+                CROW_LOG_ERROR << logPrefix << http::messages::invalidJson;
+                return crow::response { 400, http::messages::invalidJson.data() };
+            }
 
             clef::TagChangeRequest tagStruct {
                 .filePath = body.value("path", "none"),
@@ -661,7 +677,11 @@ int main (int argc, char **argv) {
         constexpr std::string_view logPrefix { "(api/rename): " };
 
 		if (!req.body.empty()) {
-			const ordered_json body = json::parse(req.body);
+			const ordered_json body = json::parse(req.body, nullptr, false);
+			if (body.is_discarded() || !body.is_object()) {
+				CROW_LOG_ERROR << logPrefix << http::messages::invalidJson;
+				return crow::response { 400, http::messages::invalidJson.data() };
+			}
 			const std::string_view path = body.value("path", clef::jsonMissingValue);
 			const std::string_view newName = body.value("newName", clef::jsonMissingValue);
 			if (!application->isJsonValid(path, newName)) {
@@ -693,7 +713,11 @@ int main (int argc, char **argv) {
         constexpr std::string_view logPrefix {"(api/mkdir): "};
 
         if (!req.body.empty()) {
-            const ordered_json body = json::parse(req.body);
+            const ordered_json body = json::parse(req.body, nullptr, false);
+            if (body.is_discarded() || !body.is_object()) {
+                CROW_LOG_ERROR << logPrefix << http::messages::invalidJson;
+                return crow::response { 400, http::messages::invalidJson.data() };
+            }
             const std::string_view path = body.value("path", clef::jsonMissingValue);
             const std::string_view name = body.value("name", clef::jsonMissingValue);
             if (!application->isJsonValid(path, name)) {
