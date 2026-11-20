@@ -24,6 +24,7 @@ namespace clef {
         inline constexpr std::string_view fileNotFound              { "The requested file was not found." };
         inline constexpr std::string_view directoryNotFound         { "The requested directory was not found." };
         inline constexpr std::string_view invalidAudioFile          { "The file could not be opened as a supported audio file." };
+        inline constexpr std::string_view fileHasNoTags             { "The file has no tags in the requested format." };
         inline constexpr std::string_view tagNotFound               { "The requested tag was not found in the file." };
         inline constexpr std::string_view tagValueNotFound          { "The requested tag value was not found in the file." };
         inline constexpr std::string_view replacementValueNotFound  { "The value to replace was not found. Refresh the tags and try again." };
