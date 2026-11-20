@@ -737,13 +737,20 @@ int main (int argc, char **argv) {
             const std::string fileExtension = fs::path(filePath).extension().string();
             CROW_LOG_WARNING << logPrefix << "requested file: " << filePath;
 
+            if (!fs::is_regular_file(filePath)) {
+                CROW_LOG_ERROR << logPrefix << http::messages::fileNotFound;
+                return crow::response { 404, http::messages::fileNotFound.data() };
+            }
             const auto handler = Factory::create(fileExtension);
+            if (!handler) {
+                CROW_LOG_ERROR << logPrefix << http::messages::unsupportedFileFormat;
+                return crow::response { 422, http::messages::unsupportedFileFormat.data() };
+            }
             const auto result = handler->listMusicTags(filePath.data());
 
             if (!result.has_value()) {
                 CROW_LOG_ERROR << logPrefix << "error occurred: " << result.error();
-                crow::response res(500, http::messages::internalError.data());
-                return res;
+                return crow::response { 422, http::messages::invalidAudioFile.data() };
             }
 
             crow::response res(result.value().dump());
