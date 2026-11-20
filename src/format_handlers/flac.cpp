@@ -130,7 +130,7 @@ Picture Flac::getAlbumCover(const std::string &filePath) {
 
     if (file.pictureList().isEmpty()) {
         return Picture {
-            crow::response {500, "Not found" },
+            crow::response { 404, clef::http::messages::coverNotFound.data() },
             "", "", 0, 0
         };
     }

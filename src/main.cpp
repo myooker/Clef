@@ -358,7 +358,6 @@ int main (int argc, char **argv) {
         using namespace clef;
         constexpr std::string_view logPrefix { "(api/getalbumcover): " };
 
-        crow::response response{501, "Album artwork extraction is not implemented for this file format." };
         const char *path = req.url_params.get("path");
         if (path) {
             if (!application->isMountPoint(path)) {
@@ -371,11 +370,13 @@ int main (int argc, char **argv) {
                 return crow::response { 422, http::messages::unsupportedFileFormat.data() };
             }
             auto picture = handler->getAlbumCover(path);
+            if (picture.response.code != 200) {
+                CROW_LOG_ERROR << logPrefix << picture.response.body;
+                return crow::response { picture.response.code, picture.response.body };
+            }
 
-            response.body.assign(picture.data.data(), picture.data.size());
+            crow::response response { picture.data };
             response.set_header("Content-Type", picture.mimeType);
-            response.code = 200;
-
             return response;
         }
         CROW_LOG_ERROR << logPrefix;

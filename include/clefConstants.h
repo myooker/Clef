@@ -27,6 +27,8 @@ namespace clef {
         inline constexpr std::string_view tagNotFound               { "The requested tag was not found in the file." };
         inline constexpr std::string_view tagValueNotFound          { "The requested tag value was not found in the file." };
         inline constexpr std::string_view replacementValueNotFound  { "The value to replace was not found. Refresh the tags and try again." };
+        inline constexpr std::string_view coverNotFound             { "The file has no album cover." };
+        inline constexpr std::string_view coverNotSupported         { "Album artwork extraction is not implemented for this file format." };
         inline constexpr std::string_view destinationExists         { "A file or directory with the destination name already exists." };
         inline constexpr std::string_view saveFailed                { "Changes could not be saved to the file." };
         inline constexpr std::string_view internalError             { "An unexpected server error occurred." };
