@@ -277,7 +277,7 @@ int main (int argc, char **argv) {
 
         auto handler = Factory::create(clef::utils::getExtension(path));
         if (!handler) {
-            return crow::response { 400, http::messages::unsupportedFileFormat.data() };
+            return crow::response { 422, http::messages::unsupportedFileFormat.data() };
         }
 
         std::string format;
@@ -290,7 +290,7 @@ int main (int argc, char **argv) {
             selected.bind(2, clefId);
             selected.bind(3, path);
             if (!selected.executeStep()) {
-                return crow::response { 404, "History entry was not found" };
+                return crow::response { 404, http::messages::historyEntryNotFound.data() };
             }
             tag = selected.getColumn("tag").getString();
             format = selected.getColumn("format").getString();
@@ -347,7 +347,7 @@ int main (int argc, char **argv) {
             d.exec();
 
             response.code = 200;
-            response.body = "Changes undone.";
+            response.body = http::messages::changesUndone.data();
         }
 
         return response;
@@ -462,12 +462,12 @@ int main (int argc, char **argv) {
             const auto handler = Factory::create(fileExtension);
             if (!handler) {
                 CROW_LOG_CRITICAL << logPrefix << "Cannot create a handler for " << tagStruct.filePath;
-                return crow::response { 400, http::messages::unsupportedFileFormat.data() };
+                return crow::response { 422, http::messages::unsupportedFileFormat.data() };
             }
             const auto rtag = handler->resolveTag(tagStruct.fieldType, tagStruct.formatType);
             if (!rtag.has_value()) {
                 CROW_LOG_ERROR << rtag.error();
-                return crow::response { 500, http::messages::unsupportedTag.data() };
+                return crow::response { 422, http::messages::unsupportedTag.data() };
             }
             tagStruct.fieldType = rtag.value();
             CROW_LOG_WARNING << logPrefix << "resolved tag: " << tagStruct.fieldType;
@@ -520,12 +520,12 @@ int main (int argc, char **argv) {
             const auto handler = Factory::create(fileExtension);
             if (!handler) {
                 CROW_LOG_CRITICAL << logPrefix << "Cannot create a handler for " << tagStruct.filePath;
-                return crow::response { 400, http::messages::unsupportedFileFormat.data() };
+                return crow::response { 422, http::messages::unsupportedFileFormat.data() };
             }
             const auto rtag = handler->resolveTag(tagStruct.fieldType, tagStruct.formatType);
             if (!rtag.has_value()) {
                 CROW_LOG_ERROR << rtag.error();
-                return crow::response { 500, http::messages::unsupportedTag.data() };
+                return crow::response { 422, http::messages::unsupportedTag.data() };
             }
             tagStruct.fieldType = rtag.value();
             CROW_LOG_WARNING << logPrefix << "resolved tag: " << tagStruct.fieldType;
@@ -558,10 +558,10 @@ int main (int argc, char **argv) {
             }
 
             clef::TagChangeRequest tagStruct {
-                .filePath = body.value("path", "none"),
-                .fieldType = body.value("fieldType", "none"),
+                .filePath = body.value("path", clef::jsonMissingValue.data()),
+                .fieldType = body.value("fieldType", clef::jsonMissingValue.data()),
                 .formatType = body.value("format", clef::jsonMissingValue.data()),
-                .value = { body.value("value", "none"), String::UTF8 }
+                .value = { body.value("value", clef::jsonMissingValue.data()), String::UTF8 }
             };
             if (!tagStruct.isValid()) {
                 CROW_LOG_ERROR << logPrefix << "tagStruct is invalid. Please check sending requests.";
@@ -586,13 +586,13 @@ int main (int argc, char **argv) {
                 }
                 if (String(std::string(fieldType), String::UTF8).upper()
                     == String(std::string(tag::clefId), String::UTF8).upper())
-                    return crow::response { 400, "Clef ID is managed automatically and cannot be modified." };
+                    return crow::response { 400, http::messages::clefIdReadOnly.data() };
             }
 
             const auto handler = Factory::create(fileExtension);
             if (!handler) {
                 CROW_LOG_CRITICAL << logPrefix << "Cannot create a handler for " << tagStruct.filePath;
-                return crow::response { 400, http::messages::unsupportedFileFormat.data() };
+                return crow::response { 422, http::messages::unsupportedFileFormat.data() };
             }
             const auto rtag = handler->resolveTag(tagStruct.fieldType, tagStruct.formatType);
             if (!rtag.has_value()) {
@@ -638,8 +638,8 @@ int main (int argc, char **argv) {
                 fileBinary = &part.body; // Binary data
                 auto header_it = part.headers.find("Content-Disposition");
                 if (header_it == part.headers.end()) {
-                    CROW_LOG_ERROR << logPrefix << "The file part is missing its Content-Disposition header.";
-                    return crow::response{ 400, "The file part is missing its Content-Disposition header." };
+                    CROW_LOG_ERROR << logPrefix << http::messages::contentDispositionMissing;
+                    return crow::response{ 400, http::messages::contentDispositionMissing.data() };
                 }
                 for (const auto &[key, value] : header_it->second.params) {
                     CROW_LOG_DEBUG << logPrefix << key << " = " << value;
@@ -666,10 +666,10 @@ int main (int argc, char **argv) {
             CROW_LOG_DEBUG << logPrefix << "outFile.write() ends";
             outfile.close();
             CROW_LOG_DEBUG << logPrefix << "outFile.close()";
-            return crow::response{ 200, "File uploaded."};
+            return crow::response{ 200, http::messages::fileUploaded.data() };
         }
         CROW_LOG_CRITICAL << logPrefix << filename << ": file part not found";
-        return crow::response { 400, "Multipart field 'file' is required." };
+        return crow::response { 400, http::messages::fileFieldRequired.data() };
     });
 
     CROW_ROUTE(app, "/api/rename").methods("POST"_method)
@@ -699,7 +699,7 @@ int main (int argc, char **argv) {
 			fs::rename(oldDirectoryName, newDirictoryName, ec);
 		    if (ec) {
 		        CROW_LOG_ERROR << logPrefix << ec.value() << ": " << ec.message();
-		        return crow::response { 400, "The file or directory could not be renamed." };
+		        return crow::response { 400, http::messages::renameFailed.data() };
 		    }
 			CROW_LOG_WARNING << logPrefix << oldDirectoryName << " has been renamed to " << newDirictoryName;
 			return crow::response { 200 };
@@ -732,13 +732,13 @@ int main (int argc, char **argv) {
             const fs::path directoryName { fs::path(path) / fs::path(name) };
             if (fs::exists(directoryName)) {
                 CROW_LOG_ERROR << logPrefix << http::messages::destinationExists;
-                return crow::response { 500, http::messages::destinationExists.data() };
+                return crow::response { 409, http::messages::destinationExists.data() };
             }
             std::error_code ec;
             fs::create_directory(directoryName, ec);
             if (ec) {
                 CROW_LOG_ERROR << ec.value() << ": " << ec.message();
-                return crow::response { 400, "The directory could not be created." };
+                return crow::response { 400, http::messages::createDirectoryFailed.data() };
             }
             CROW_LOG_WARNING << logPrefix << directoryName << " has been created!";
             return crow::response{ 201 };
@@ -791,7 +791,7 @@ int main (int argc, char **argv) {
         using namespace clef::music::tag;
         const auto map = getTagMap();
         if (!map)
-            return crow::response { 500, "The tag registry is unavailable." };
+            return crow::response { 500, clef::http::messages::registryUnavailable.data() };
 
         crow::response res { map->aliases().dump() };
         res.set_header("Content-Type", "application/json");
@@ -822,14 +822,14 @@ int main (int argc, char **argv) {
             auto sortType { SortType::name };
             if (sort) {
                 const auto p = utils::parseSortType(sort);
-                if (!p) return crow::response { 400, "Query parameter 'sort' specifies an unsupported field." };
+                if (!p) return crow::response { 400, http::messages::unsupportedSort.data() };
                 sortType = *p;
             }
 
             bool ascending { true };
             if (asc) {
                 const auto p = utils::parseBool(asc);
-                if (!p) return crow::response { 400, "Query parameter 'asc' must be a Boolean." };
+                if (!p) return crow::response { 400, http::messages::invalidAsc.data() };
                 ascending = *p;
             }
 
@@ -847,6 +847,10 @@ int main (int argc, char **argv) {
                 }
                 if (fs::is_regular_file(fpath))
                     fpath = fpath.parent_path();
+                if (!fs::is_directory(fpath)) {
+                    CROW_LOG_ERROR << logPrefix << http::messages::directoryNotFound;
+                    return crow::response { 404, http::messages::directoryNotFound.data() };
+                }
                 const DirectoryListOptions q {
                     .offset = static_cast<std::size_t>(std::max(0, std::stoi(offset))),
                     .limit = static_cast<std::size_t>(std::max(0, std::stoi(limit))),
@@ -865,10 +869,10 @@ int main (int argc, char **argv) {
             return crow::response { 500, http::messages::internalError.data() };
         } catch (std::invalid_argument&) {
             CROW_LOG_ERROR << logPrefix << "Requested limit or offset is not a number";
-            return crow::response { 400, "Query parameters 'limit' and 'offset' must be integers." };
+            return crow::response { 400, http::messages::invalidPagination.data() };
         } catch (std::out_of_range&) {
             CROW_LOG_ERROR << logPrefix << "Requested limit or offset is out of range";
-            return crow::response { 400, "Query parameter 'limit' or 'offset' exceeds the supported range." };
+            return crow::response { 400, http::messages::paginationOutOfRange.data() };
         } catch (std::exception &e) {
             CROW_LOG_ERROR << logPrefix << e.what();
             return crow::response { 500, http::messages::internalError.data() };
