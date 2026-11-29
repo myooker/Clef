@@ -24,10 +24,26 @@ namespace clef {
         inline constexpr std::string_view fileNotFound              { "The requested file was not found." };
         inline constexpr std::string_view directoryNotFound         { "The requested directory was not found." };
         inline constexpr std::string_view invalidAudioFile          { "The file could not be opened as a supported audio file." };
+        inline constexpr std::string_view fileHasNoTags             { "The file has no tags in the requested format." };
         inline constexpr std::string_view tagNotFound               { "The requested tag was not found in the file." };
         inline constexpr std::string_view tagValueNotFound          { "The requested tag value was not found in the file." };
         inline constexpr std::string_view replacementValueNotFound  { "The value to replace was not found. Refresh the tags and try again." };
+        inline constexpr std::string_view coverNotFound             { "The file has no album cover." };
+        inline constexpr std::string_view coverNotSupported         { "Album artwork extraction is not implemented for this file format." };
         inline constexpr std::string_view destinationExists         { "A file or directory with the destination name already exists." };
+        inline constexpr std::string_view historyEntryNotFound      { "The history entry was not found." };
+        inline constexpr std::string_view clefIdReadOnly            { "Clef ID is managed automatically and cannot be modified." };
+        inline constexpr std::string_view contentDispositionMissing { "The file part is missing its Content-Disposition header." };
+        inline constexpr std::string_view fileFieldRequired         { "Multipart field 'file' is required." };
+        inline constexpr std::string_view renameFailed              { "The file or directory could not be renamed." };
+        inline constexpr std::string_view createDirectoryFailed     { "The directory could not be created." };
+        inline constexpr std::string_view registryUnavailable       { "The tag registry is unavailable." };
+        inline constexpr std::string_view unsupportedSort           { "Query parameter 'sort' specifies an unsupported field." };
+        inline constexpr std::string_view invalidAsc                { "Query parameter 'asc' must be a Boolean." };
+        inline constexpr std::string_view invalidPagination         { "Query parameters 'limit' and 'offset' must be integers." };
+        inline constexpr std::string_view paginationOutOfRange      { "Query parameter 'limit' or 'offset' exceeds the supported range." };
+        inline constexpr std::string_view fileUploaded              { "File uploaded." };
+        inline constexpr std::string_view changesUndone             { "Changes undone." };
         inline constexpr std::string_view saveFailed                { "Changes could not be saved to the file." };
         inline constexpr std::string_view internalError             { "An unexpected server error occurred." };
     }

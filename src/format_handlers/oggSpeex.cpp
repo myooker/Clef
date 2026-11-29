@@ -55,18 +55,18 @@ crow::response OggSpeex::removeMusicTag(TagChangeRequest &tagStruct, std::string
 
     if (!file.isValid()) {
         CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
-        return {500, "The file is not valid"};
+        return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
     }
 
     auto *tag = file.tag();
     const auto result = xiph::removeMusicTag(tag, tagStruct);
     if (!result) {
-        return {500, result.error()};
+        return crow::response { 422, result.error() };
     }
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " saved!";
-    return {200, "OK"};
+    return crow::response { 200 };
 }
 
 crow::response OggSpeex::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
@@ -74,20 +74,20 @@ crow::response OggSpeex::addMusicTag(TagChangeRequest &tagStruct, std::string *c
 
     if (!file.isValid()) {
         CROW_LOG_ERROR << "(" << __func__ << ") " << tagStruct.filePath << " is not valid";
-        return {500, "The file is not valid"};
+        return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
     }
 
     auto resolve = resolveTag(tagStruct.fieldType, tagStruct.formatType);
     if (!resolve.has_value()) {
         CROW_LOG_ERROR << resolve.error();
-        return crow::response { 400, resolve.error() };
+        return crow::response { 422, clef::http::messages::unsupportedTag.data() };
     }
     auto *tag = file.tag();
     xiph::addMusicTag(tag, tagStruct, resolve.value());
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << "(" << __func__ << ") " << tagStruct.filePath << " saved!";
-    return {200, "File/s saved!"};
+    return crow::response { 200 };
 }
 
 crow::response OggSpeex::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
@@ -95,19 +95,19 @@ crow::response OggSpeex::editMusicTags(TagChangeRequest &tagStruct, std::string 
 
     if (!file.isValid()) {
         CROW_LOG_ERROR << "(OggSpeex::" << __func__ << ".multi) " << tagStruct.filePath << " is not valid";
-        return {500, "The file is not valid"};
+        return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
     }
 
     auto *tag = file.tag();
     const auto result = xiph::editMusicTags(tag, tagStruct);
     if (!result) {
-        return {500, result.error()};
+        return crow::response { 422, result.error() };
     }
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << "(OggSpeex::" << __func__ << ".multi) " << tagStruct.filePath << " saved!\n";
 
-    return { 200, "OK" };
+    return crow::response { 200 };
 }
 
 std::expected<std::string, std::string> OggSpeex::resolveTag(std::string_view tag, std::string_view) {

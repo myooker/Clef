@@ -4,6 +4,7 @@
 #include <charconv>
 #include <crow/logging.h>
 
+#include "../../include/clefConstants.h"
 #include "../../include/tagConstants.h"
 #include "../../include/tagMapping.h"
 
@@ -187,7 +188,7 @@ namespace clef::music::mp4 {
             break;
         }
         default:
-            return std::unexpected("Not implemented method");
+            return std::unexpected(http::messages::unsupportedTag.data());
         }
         tag->setItem(atomKey, item);
         return {};
@@ -201,7 +202,7 @@ namespace clef::music::mp4 {
         const auto &map = tag->itemMap();
         const auto existing = map.find(atomKey);
         if (existing == map.end())
-            return std::unexpected("Field type does not exist");
+            return std::unexpected(http::messages::tagNotFound.data());
 
         const auto replacement = tagStruct.replaceWith.to8Bit(true);
         Item item;
@@ -238,13 +239,13 @@ namespace clef::music::mp4 {
             StringList values{ existing->second.toStringList() };
             const auto value = values.find(tagStruct.replaceWhat);
             if (value == values.end())
-                return std::unexpected("Specified value was not found in a file");
+                return std::unexpected(http::messages::replacementValueNotFound.data());
             *value = tagStruct.replaceWith;
             item = Item{ values };
             break;
         }
         default:
-            return std::unexpected("Editing this MP4 item type is not supported");
+            return std::unexpected(http::messages::unsupportedTag.data());
         }
 
         tag->setItem(atomKey, item);
