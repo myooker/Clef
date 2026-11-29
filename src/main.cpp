@@ -696,6 +696,14 @@ int main (int argc, char **argv) {
 			const fs::path newDirictoryName { "/" / fs::path (path).parent_path() / fs::path(newName) };
 			const fs::path oldDirectoryName { path };
 		    std::error_code ec;
+			if (!fs::exists(oldDirectoryName, ec)) {
+				CROW_LOG_ERROR << logPrefix << http::messages::fileNotFound;
+				return crow::response { 404, http::messages::fileNotFound.data() };
+			}
+			if (fs::exists(newDirictoryName, ec) && !fs::equivalent(oldDirectoryName, newDirictoryName, ec)) {
+				CROW_LOG_ERROR << logPrefix << http::messages::destinationExists;
+				return crow::response { 409, http::messages::destinationExists.data() };
+			}
 			fs::rename(oldDirectoryName, newDirictoryName, ec);
 		    if (ec) {
 		        CROW_LOG_ERROR << logPrefix << ec.value() << ": " << ec.message();
