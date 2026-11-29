@@ -79,7 +79,7 @@ crow::response Wma::removeMusicTag(TagChangeRequest &tagStruct, std::string *cle
         if (match == values.end()) {
             CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": specified tag was not found in"
                                                 << tagStruct.filePath;
-            return { 404, "Specified tag was not found" };
+            return crow::response { 422, clef::http::messages::tagValueNotFound.data() };
         }
         values.erase(match);
         if (values.isEmpty())
@@ -91,7 +91,7 @@ crow::response Wma::removeMusicTag(TagChangeRequest &tagStruct, std::string *cle
         return crow::response { 200 };
     }
     CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
-    return crow::response { 500, tagStruct.filePath + " is not valid" };
+    return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
 }
 
 crow::response Wma::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
@@ -107,7 +107,7 @@ crow::response Wma::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId
         return crow::response { 200 };
     }
     CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
-    return crow::response { 500, tagStruct.filePath + " is not valid" };
+    return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
 }
 
 crow::response Wma::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
@@ -123,7 +123,7 @@ crow::response Wma::editMusicTags(TagChangeRequest &tagStruct, std::string *clef
         if (match == values.end()) {
             CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": specified tag was not found in"
                                                 << tagStruct.filePath;
-            return { 404, "Specified tag was not found" };
+            return crow::response { 422, clef::http::messages::replacementValueNotFound.data() };
         }
         *match = tagStruct.replaceWith;
         tag->setAttribute(key, values);
@@ -131,10 +131,10 @@ crow::response Wma::editMusicTags(TagChangeRequest &tagStruct, std::string *clef
         if (file.save())
             return crow::response { 200 };
 
-        return crow::response { 500 };
+        return crow::response { 500, clef::http::messages::saveFailed.data() };
     }
     CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
-    return crow::response { 500, tagStruct.filePath + " is not valid" };
+    return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
 }
 
 std::expected<std::string, std::string> Wma::resolveTag(std::string_view tag, std::string_view) {
