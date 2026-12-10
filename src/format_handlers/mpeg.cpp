@@ -97,14 +97,8 @@ crow::response Mpeg::addMusicTag(TagChangeRequest &tagStruct, std::string *clefI
         CROW_LOG_DEBUG << "(" << __func__ << ")  The file does not have an ID3v2Tag: " << path;
         return crow::response { 422, clef::http::messages::fileHasNoTags.data() };
     }
-
-    auto resolve = resolveTag(tagStruct.fieldType, tagStruct.formatType);
-    if (!resolve.has_value()) {
-        CROW_LOG_ERROR << resolve.error();
-        return crow::response { 422, clef::http::messages::unsupportedTag.data() };
-    }
     auto *tag = file.ID3v2Tag();
-    id3v2::addMusicTag(tag, tagStruct, resolve.value());
+    id3v2::addMusicTag(tag, tagStruct);
     if (clefId) id3v2::ensureClefId(tag, clefId);
     file.save(MPEG::File::AllTags, File::StripNone);
     return crow::response { 200 };
@@ -130,8 +124,4 @@ crow::response Mpeg::editMusicTags(TagChangeRequest &tagStruct, std::string *cle
     if (clefId) id3v2::ensureClefId(tag, clefId);
     file.save(MPEG::File::AllTags, File::StripNone);
     return crow::response { 200 };
-}
-
-std::expected<std::string, std::string> Mpeg::resolveTag(const std::string_view tag, std::string_view) {
-    return id3v2::resolveTag(tag);
 }

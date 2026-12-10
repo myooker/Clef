@@ -136,7 +136,3 @@ crow::response Wma::editMusicTags(TagChangeRequest &tagStruct, std::string *clef
     CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
     return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
 }
-
-std::expected<std::string, std::string> Wma::resolveTag(std::string_view tag, std::string_view) {
-    return tag::getTagMap()->resolve(tag.data(), "asf");
-}

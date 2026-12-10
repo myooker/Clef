@@ -10,6 +10,7 @@
 
 #include "../../include/picture.h"
 #include "../../include/tagChangeRequest.h"
+#include "../../include/tagMapping.h"
 
 using json = nlohmann::json;
 
@@ -29,7 +30,14 @@ namespace clef::music::handler {
         virtual tag::Picture getAlbumCover(const std::string &filePath) = 0;
         virtual void removeAlbumCover(const std::string &filePath) = 0;
         virtual void addAlbumCover(const std::string &filePath) = 0;
-        virtual std::expected<std::string, std::string> resolveTag(std::string_view tag, std::string_view formatType) = 0;
+        static std::expected<std::string, std::string> resolveTag(const std::string_view tag, const std::string_view formatType) {
+            auto mappingFormat = formatType;
+            if (formatType == "id3v24")
+                mappingFormat = "id3v2";
+            else if (formatType == "xiph")
+                mappingFormat = "vorbis";
+            return tag::getTagMap()->resolve(std::string(tag), std::string(mappingFormat));
+        }
     };
 }
 

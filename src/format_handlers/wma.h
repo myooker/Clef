@@ -20,7 +20,6 @@ namespace clef::music::handler {
         tag::Picture getAlbumCover(const std::string& filePath) override { return {}; }
         void removeAlbumCover(const std::string& filePath) override {}
         void addAlbumCover(const std::string& filePath) override {}
-        std::expected<std::string, std::string> resolveTag(std::string_view tag, std::string_view) override;
     };
 }
 

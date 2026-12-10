@@ -75,10 +75,3 @@ crow::response OggTag::addMusicTag(TagChangeRequest &tagStruct, std::string *cle
 crow::response OggTag::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
    return codecHandler(tagStruct.filePath)->editMusicTags(tagStruct, clefId);
 }
-
-std::expected<std::string, std::string> OggTag::resolveTag(const std::string_view tag, std::string_view) {
-    auto resolve = getTagMap()->resolve(tag.data(), m_type.data());
-    if (resolve.has_value())
-        return resolve.value();
-    return std::unexpected(std::move(resolve).error());
-}

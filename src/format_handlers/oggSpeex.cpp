@@ -76,14 +76,8 @@ crow::response OggSpeex::addMusicTag(TagChangeRequest &tagStruct, std::string *c
         CROW_LOG_ERROR << "(" << __func__ << ") " << tagStruct.filePath << " is not valid";
         return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
     }
-
-    auto resolve = resolveTag(tagStruct.fieldType, tagStruct.formatType);
-    if (!resolve.has_value()) {
-        CROW_LOG_ERROR << resolve.error();
-        return crow::response { 422, clef::http::messages::unsupportedTag.data() };
-    }
     auto *tag = file.tag();
-    xiph::addMusicTag(tag, tagStruct, resolve.value());
+    xiph::addMusicTag(tag, tagStruct);
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << "(" << __func__ << ") " << tagStruct.filePath << " saved!";
@@ -108,8 +102,4 @@ crow::response OggSpeex::editMusicTags(TagChangeRequest &tagStruct, std::string 
     CROW_LOG_INFO << "(OggSpeex::" << __func__ << ".multi) " << tagStruct.filePath << " saved!\n";
 
     return crow::response { 200 };
-}
-
-std::expected<std::string, std::string> OggSpeex::resolveTag(std::string_view tag, std::string_view) {
-    return clef::music::xiph::resolveTag(tag);
 }

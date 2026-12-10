@@ -86,13 +86,8 @@ crow::response Flac::addMusicTag(TagChangeRequest &tagStruct, std::string *clefI
         return crow::response { 422, clef::http::messages::fileHasNoTags.data() };
     }
 
-    auto resolve = resolveTag(tagStruct.fieldType, tagStruct.formatType);
-    if (!resolve.has_value()) {
-        CROW_LOG_ERROR << resolve.error();
-        return crow::response { 422, clef::http::messages::unsupportedTag.data() };
-    }
     auto *tag = file.xiphComment();
-    xiph::addMusicTag(tag, tagStruct, resolve.value());
+    xiph::addMusicTag(tag, tagStruct);
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << "(" << __func__ << ") " << tagStruct.filePath << " saved!";
@@ -146,8 +141,4 @@ Picture Flac::getAlbumCover(const std::string &filePath) {
     };
 
     return picture;
-}
-
-std::expected<std::string, std::string> Flac::resolveTag(const std::string_view tag, std::string_view) {
-    return xiph::resolveTag(tag);
 }

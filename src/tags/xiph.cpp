@@ -83,8 +83,8 @@ namespace clef::music::xiph {
     }
 
 
-    void addMusicTag(TagLib::Ogg::XiphComment *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField) {
-        tag->addField(resolvedField, tagStruct.value, false);
+    void addMusicTag(TagLib::Ogg::XiphComment *tag, const TagChangeRequest &tagStruct) {
+        tag->addField(tagStruct.fieldType, tagStruct.value, false);
     }
 
     std::expected<void, std::string> editMusicTags(TagLib::Ogg::XiphComment *tag, const TagChangeRequest &tagStruct) {
@@ -117,9 +117,5 @@ namespace clef::music::xiph {
         }
 
         return {};
-    }
-
-    std::expected<std::string, std::string> resolveTag(std::string_view tag) {
-        return tag::getTagMap()->resolve(std::string(tag), "vorbis");
     }
 }

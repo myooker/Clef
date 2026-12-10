@@ -16,9 +16,8 @@ namespace clef::music::xiph {
     json listMusicTags(const TagLib::Ogg::XiphComment *tag);
     void ensureClefId(TagLib::Ogg::XiphComment *tag, std::string *clefId);
     std::expected<void, std::string> removeMusicTag(TagLib::Ogg::XiphComment *tag, const TagChangeRequest &tagStruct);
-    void addMusicTag(TagLib::Ogg::XiphComment *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField);
+    void addMusicTag(TagLib::Ogg::XiphComment *tag, const TagChangeRequest &tagStruct);
     std::expected<void, std::string> editMusicTags(TagLib::Ogg::XiphComment *tag, const TagChangeRequest &tagStruct);
-    std::expected<std::string, std::string> resolveTag(std::string_view tag);
 }
 
 #endif //CLEF_XIPH_H

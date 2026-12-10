@@ -17,10 +17,8 @@ namespace clef::music::id3v2 {
     json listMusicTags(const TagLib::ID3v2::Tag *tag);
     void ensureClefId(TagLib::ID3v2::Tag *tag, std::string *clefId);
     void removeMusicTag(TagLib::ID3v2::Tag *tag, const TagChangeRequest &tagStruct);
-    // resolvedField is the mapped field name; tagStruct remains unchanged.
-    void addMusicTag(TagLib::ID3v2::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField);
+    void addMusicTag(TagLib::ID3v2::Tag *tag, const TagChangeRequest &tagStruct);
     void editMusicTags(TagLib::ID3v2::Tag *tag, const TagChangeRequest &tagStruct);
-    std::expected<std::string, std::string> resolveTag(std::string_view tag);
 }
 
 #endif //CLEF_ID3V2_H

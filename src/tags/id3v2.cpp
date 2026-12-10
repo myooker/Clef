@@ -6,7 +6,6 @@
 #include <textidentificationframe.h>
 
 #include "../../include/tagConstants.h"
-#include "../../include/tagMapping.h"
 
 namespace clef::music::id3v2 {
     using namespace clef::music::tag;
@@ -257,16 +256,16 @@ namespace clef::music::id3v2 {
         }
     }
 
-    void addMusicTag(TagLib::ID3v2::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField) {
+    void addMusicTag(TagLib::ID3v2::Tag *tag, const TagChangeRequest &tagStruct) {
         using namespace clef::music;
         using namespace TagLib;
 
-        auto frameID = ByteVector(resolvedField.c_str());
+        auto frameID = ByteVector(tagStruct.fieldType.c_str());
         auto frames = tag->frameList(frameID);
         const std::string frameIDstr{frameID.data(), frameID.size()};
 
         if (frameIDstr.starts_with(prefix::mp3)) {
-            const std::string desc = resolvedField.substr(prefix::mp3.size());
+            const std::string desc = tagStruct.fieldType.substr(prefix::mp3.size());
             addTXXXFrame(tag, desc, tagStruct.value);
             return;
         }
@@ -315,12 +314,5 @@ namespace clef::music::id3v2 {
         auto *newFrame = new ID3v2::TextIdentificationFrame(frameID);
         newFrame->setText(values);
         tag->addFrame(newFrame);
-    }
-
-    std::expected<std::string, std::string> resolveTag(const std::string_view tag) {
-        auto resolve = getTagMap()->resolve(tag.data(), "id3v2");
-        if (resolve.has_value())
-            return resolve.value();
-        return std::unexpected(std::move(resolve).error());
     }
 } // namespace clef::music::id3v2

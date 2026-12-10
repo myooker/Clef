@@ -90,14 +90,8 @@ crow::response Mpeg4::addMusicTag(TagChangeRequest &tagStruct, std::string *clef
         CROW_LOG_ERROR << "(" << __func__ << ") " << tagStruct.filePath << " does not have mp4 tags";
         return crow::response { 422, clef::http::messages::fileHasNoTags.data() };
     }
-
-    auto resolve = resolveTag(tagStruct.fieldType, tagStruct.formatType);
-    if (!resolve.has_value()) {
-        CROW_LOG_ERROR << resolve.error();
-        return crow::response { 422, clef::http::messages::unsupportedTag.data() };
-    }
     auto *tag = file.tag();
-    const auto result = mp4::addMusicTag(tag, tagStruct, resolve.value());
+    const auto result = mp4::addMusicTag(tag, tagStruct);
     if (!result) {
         return crow::response { 422, result.error() };
     }
@@ -125,14 +119,8 @@ crow::response Mpeg4::editMusicTags(TagChangeRequest &tagStruct, std::string *cl
         CROW_LOG_ERROR << "(" << __func__ << ") " << tagStruct.filePath << " does not have mp4 tags";
         return crow::response { 422, clef::http::messages::fileHasNoTags.data() };
     }
-
-    auto resolve = resolveTag(tagStruct.fieldType, tagStruct.formatType);
-    if (!resolve.has_value()) {
-        CROW_LOG_ERROR << resolve.error();
-        return crow::response { 422, clef::http::messages::unsupportedTag.data() };
-    }
     auto *tag = file.tag();
-    const auto result = mp4::editMusicTags(tag, tagStruct, resolve.value());
+    const auto result = mp4::editMusicTags(tag, tagStruct);
     if (!result) {
         return crow::response { 422, result.error() };
     }
@@ -144,8 +132,4 @@ crow::response Mpeg4::editMusicTags(TagChangeRequest &tagStruct, std::string *cl
     }
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " has not been saved :(";
     return crow::response { 500, clef::http::messages::saveFailed.data() };
-}
-
-std::expected<std::string, std::string> Mpeg4::resolveTag(const std::string_view tag, std::string_view) {
-    return mp4::resolveTag(tag);
 }

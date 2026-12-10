@@ -16,7 +16,6 @@ namespace clef::music::ape {
     void removeMusicTag(APE::Tag *tag, const TagChangeRequest &tagStruct);
     void addMusicTag(APE::Tag *tag, const TagChangeRequest &tagStruct);
     void editMusicTags(APE::Tag *tag, const TagChangeRequest &tagStruct);
-    std::expected<std::string, std::string> resolveTag(std::string_view tag);
 }
 
 #endif //CLEF_APE_H

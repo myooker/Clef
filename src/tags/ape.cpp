@@ -1,7 +1,6 @@
 #include "ape.h"
 
 #include "../../include/tagConstants.h"
-#include "../../include/tagMapping.h"
 
 namespace clef::music::ape {
     json listMusicTags(const APE::Tag *tag) {
@@ -69,9 +68,5 @@ namespace clef::music::ape {
             else
                 tag->setItem(key, newFieldType);
         }
-    }
-
-    std::expected<std::string, std::string> resolveTag(const std::string_view tag) {
-        return tag::getTagMap()->resolve(std::string(tag), "apev2");
     }
 }

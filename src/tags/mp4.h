@@ -17,9 +17,8 @@ namespace clef::music::mp4 {
     json listMusicTags(const TagLib::MP4::Tag *tag);
     void ensureClefId(TagLib::MP4::Tag *tag, std::string *clefId);
     void removeMusicTag(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct);
-    std::expected<void, std::string> addMusicTag(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField);
-    std::expected<void, std::string> editMusicTags(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField);
-    std::expected<std::string, std::string> resolveTag(std::string_view tag);
+    std::expected<void, std::string> addMusicTag(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct);
+    std::expected<void, std::string> editMusicTags(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct);
 }
 
 #endif // CLEF_MP4_H

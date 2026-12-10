@@ -12,9 +12,9 @@ namespace clef::music::riff {
     using json = nlohmann::json;
 
     json listMusicTags(const Info::Tag *tag);
-    void removeMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField);
-    void addMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField);
-    void editMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField);
+    void removeMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct);
+    void addMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct);
+    void editMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct);
 }
 
 #endif //CLEF_RIFF_H

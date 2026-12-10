@@ -1,12 +1,10 @@
 #include "mp4.h"
 
 #include <algorithm>
-#include <charconv>
 #include <crow/logging.h>
 
 #include "../../include/clefConstants.h"
 #include "../../include/tagConstants.h"
-#include "../../include/tagMapping.h"
 
 namespace clef::music::mp4 {
     using namespace clef::music::tag;
@@ -143,14 +141,14 @@ namespace clef::music::mp4 {
         }
     }
 
-    std::expected<void, std::string> addMusicTag(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField) {
+    std::expected<void, std::string> addMusicTag(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct) {
         using namespace TagLib;
         using namespace TagLib::MP4;
 
-        const String atomKey{ resolvedField, String::UTF8 };
+        const String atomKey{ tagStruct.fieldType, String::UTF8 };
         const auto &map = tag->itemMap();
         Item item;
-        switch (defaultItemType(resolvedField)) {
+        switch (defaultItemType(tagStruct.fieldType)) {
         case Item::Type::StringList: {
             StringList values;
             if (const auto value = map.find(atomKey); value != map.end())
@@ -194,11 +192,11 @@ namespace clef::music::mp4 {
         return {};
     }
 
-    std::expected<void, std::string> editMusicTags(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField) {
+    std::expected<void, std::string> editMusicTags(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct) {
         using namespace TagLib;
         using namespace TagLib::MP4;
 
-        const String atomKey{ resolvedField, String::UTF8 };
+        const String atomKey{ tagStruct.fieldType, String::UTF8 };
         const auto &map = tag->itemMap();
         const auto existing = map.find(atomKey);
         if (existing == map.end())
@@ -250,9 +248,5 @@ namespace clef::music::mp4 {
 
         tag->setItem(atomKey, item);
         return {};
-    }
-
-    std::expected<std::string, std::string> resolveTag(std::string_view tag) {
-        return getTagMap()->resolve(std::string(tag), "mp4");
     }
 }
