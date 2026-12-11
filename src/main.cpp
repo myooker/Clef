@@ -370,13 +370,13 @@ int main (int argc, char **argv) {
                 return crow::response { 422, http::messages::unsupportedFileFormat.data() };
             }
             auto picture = handler->getAlbumCover(path);
-            if (picture.response.code != 200) {
-                CROW_LOG_ERROR << logPrefix << picture.response.body;
-                return crow::response { picture.response.code, picture.response.body };
+            if (!picture) {
+                CROW_LOG_ERROR << logPrefix << picture.error().body;
+                return std::move(picture.error());
             }
 
-            crow::response response { picture.data };
-            response.set_header("Content-Type", picture.mimeType);
+            crow::response response { std::move(picture->data) };
+            response.set_header("Content-Type", std::move(picture->mimeType));
             return response;
         }
         CROW_LOG_ERROR << logPrefix;

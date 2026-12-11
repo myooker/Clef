@@ -117,28 +117,3 @@ crow::response Flac::editMusicTags(TagChangeRequest &tagStruct, std::string *cle
 
     return crow::response { 200 };
 }
-
-Picture Flac::getAlbumCover(const std::string &filePath) {
-    using namespace clef::music;
-
-    TagLib::FLAC::File file { filePath.c_str() };
-
-    if (file.pictureList().isEmpty()) {
-        return Picture {
-            crow::response { 404, clef::http::messages::coverNotFound.data() },
-            "", "", 0, 0
-        };
-    }
-
-    auto p = file.pictureList()[0];
-
-    Picture picture {
-        crow::response {200, "OK" },
-        p->mimeType().toCString(),
-        std::string(p->data().data(), p->data().size()),
-        p->height(),
-        p->width(),
-    };
-
-    return picture;
-}

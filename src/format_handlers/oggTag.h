@@ -22,7 +22,6 @@ namespace clef::music::handler {
         crow::response removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId = nullptr) override;
         crow::response addMusicTag(TagChangeRequest &tagStruct, std::string *clefId = nullptr) override;
         crow::response editMusicTags(TagChangeRequest &tagStruct, std::string *clefId = nullptr) override;
-        tag::Picture getAlbumCover(const std::string &filePath) override { return tag::Picture{}; }
         void removeAlbumCover(const std::string &filePath) override {}
         void addAlbumCover(const std::string &filePath) override {}
     private:

@@ -7,11 +7,11 @@
 
 #include "../tags/ape.h"
 #include "../tags/id3v2.h"
-#include "../tags/id3v1.h"
 
 namespace fs = std::filesystem;
 
 using namespace clef::music::handler;
+using namespace clef::music::tag;
 
 std::expected<std::string, std::string> Mpeg::getArtist(std::string_view filepath) {
     TagLib::MPEG::File file { filepath.data() };
