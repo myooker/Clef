@@ -14,9 +14,9 @@ namespace clef::music::handler {
         std::expected<std::string, std::string> getTitle(std::string_view filepath) override;
         std::expected<std::string, std::string> getGenre(std::string_view filepath) override;
         std::expected<json, std::string> listMusicTags(const std::string &filepath) override;
-        crow::response removeMusicTag(TagChangeRequest& tagStruct, std::string* clefId) override;
-        crow::response addMusicTag(TagChangeRequest& tagStruct, std::string* clefId) override;
-        crow::response editMusicTags(TagChangeRequest& tagStruct, std::string* clefId) override;
+        std::optional<crow::response> removeMusicTag(TagChangeRequest& tagStruct, std::string* clefId) override;
+        std::optional<crow::response> addMusicTag(TagChangeRequest& tagStruct, std::string* clefId) override;
+        std::optional<crow::response> editMusicTags(TagChangeRequest& tagStruct, std::string* clefId) override;
     };
 }
 

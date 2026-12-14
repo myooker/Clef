@@ -53,7 +53,7 @@ std::expected<json, std::string> Mpeg4::listMusicTags(const std::string &filePat
     return std::unexpected(filePath + " does not have mp4 tags");
 }
 
-crow::response Mpeg4::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Mpeg4::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::MP4::File file { tagStruct.filePath.c_str() };
 
@@ -74,10 +74,10 @@ crow::response Mpeg4::removeMusicTag(TagChangeRequest &tagStruct, std::string *c
     if (clefId) mp4::ensureClefId(tag, clefId);
     file.save();
 
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response Mpeg4::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Mpeg4::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::MP4::File file { tagStruct.filePath.c_str() };
 
@@ -99,14 +99,14 @@ crow::response Mpeg4::addMusicTag(TagChangeRequest &tagStruct, std::string *clef
     if (clefId) mp4::ensureClefId(tag, clefId);
     if (file.save()) {
         CROW_LOG_INFO << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " has been saved!";
-        return crow::response { 200 };
+        return {};
     }
 
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " has not been saved :(";
     return crow::response { 500, clef::http::messages::saveFailed.data() };
 }
 
-crow::response Mpeg4::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Mpeg4::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::MP4::File file { tagStruct.filePath.c_str() };
 
@@ -128,7 +128,7 @@ crow::response Mpeg4::editMusicTags(TagChangeRequest &tagStruct, std::string *cl
     if (clefId) mp4::ensureClefId(tag, clefId);
     if (file.save()) {
         CROW_LOG_INFO << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " has been saved!";
-        return crow::response { 200 };
+        return {};
     }
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " has not been saved :(";
     return crow::response { 500, clef::http::messages::saveFailed.data() };

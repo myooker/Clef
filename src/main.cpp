@@ -321,36 +321,50 @@ int main (int argc, char **argv) {
             };
             if (action == "add") {
                 tagStruct.value = newValue;
-                isGood = handler->removeMusicTag(tagStruct).code == 200;
+                // Handler returns nullopt on success; a value means an error response.
+                if (auto resp = handler->removeMusicTag(tagStruct)) {
+                    CROW_LOG_ERROR << logPrefix << resp->body;
+                    isGood = false;
+                    break;
+                }
             } else if (action == "change") {
                 tagStruct.replaceWhat = newValue;
                 tagStruct.replaceWith = oldValue;
-                isGood = handler->editMusicTags(tagStruct).code == 200;
+                if (auto resp = handler->editMusicTags(tagStruct)) {
+                    CROW_LOG_ERROR << logPrefix << resp->body;
+                    isGood = false;
+                    break;
+                }
             } else if (action == "remove") {
                 tagStruct.value = oldValue;
-                isGood = handler->addMusicTag(tagStruct).code == 200;
+                if (auto resp = handler->addMusicTag(tagStruct)) {
+                    CROW_LOG_ERROR << logPrefix << resp->body;
+                    isGood = false;
+                    break;
+                }
             } else {
                 isGood = false;
             }
         }
 
-        if (isGood) {
-            SQLite::Statement d { application->getDatabase(),
-                "DELETE FROM tag_history "
-                "WHERE id >= ? AND (clefId = ? OR path = ?) AND tag = ? AND format IS ?;"
-            };
-            d.bind(1, id);
-            d.bind(2, clefId);
-            d.bind(3, path);
-            d.bind(4, tag);
-            d.bind(5, format);
-            d.exec();
-
-            response.code = 200;
-            response.body = http::messages::changesUndone.data();
+        if (!isGood) {
+            // Undo failed: return the endpoint's error response instead of falling through.
+            return response;
         }
 
-        return response;
+        SQLite::Statement d { application->getDatabase(),
+            "DELETE FROM tag_history "
+            "WHERE id >= ? AND (clefId = ? OR path = ?) AND tag = ? AND format IS ?;"
+        };
+        d.bind(1, id);
+        d.bind(2, clefId);
+        d.bind(3, path);
+        d.bind(4, tag);
+        d.bind(5, format);
+        d.exec();
+
+        response.body = http::messages::changesUndone.data();
+        return crow::response { 200 };
     });
 
     CROW_ROUTE(app, "/api/getalbumcover").methods("GET"_method)
@@ -532,12 +546,11 @@ int main (int argc, char **argv) {
             CROW_LOG_WARNING << logPrefix << "resolved tag: " << tagStruct.fieldType;
 
             if (application->getClefIdStatus()) id.clefId = clef::utils::generateId();
-            crow::response response(handler->editMusicTags(tagStruct, application->getClefIdStatus() ? &id.clefId : nullptr));
-
-            if (response.code == 200) {
-                return application->getTagHistoryDB().insertEdit(tagStruct, id);
+            if (auto resp = handler->editMusicTags(tagStruct, application->getClefIdStatus() ? &id.clefId : nullptr)) {
+                CROW_LOG_ERROR << logPrefix << resp->body;
+                return std::move(*resp);
             }
-            return response;
+            return application->getTagHistoryDB().insertEdit(tagStruct, id);
         }
         CROW_LOG_ERROR << logPrefix << "request body is empty!";
         return crow::response { 400, http::messages::bodyRequired.data() };
@@ -590,12 +603,11 @@ int main (int argc, char **argv) {
             CROW_LOG_WARNING << logPrefix << "resolved tag: " << tagStruct.fieldType;
 
             if (application->getClefIdStatus()) id.clefId = clef::utils::generateId();
-            crow::response response(handler->addMusicTag(tagStruct, application->getClefIdStatus() ? &id.clefId : nullptr));
-
-            if (response.code == 200) {
-                return application->getTagHistoryDB().insertAdd(tagStruct, id);
+            if (auto resp = handler->addMusicTag(tagStruct, application->getClefIdStatus() ? &id.clefId : nullptr)) {
+                CROW_LOG_ERROR << logPrefix << resp->body;
+                return std::move(*resp);
             }
-            return response;
+            return application->getTagHistoryDB().insertAdd(tagStruct, id);
         }
         CROW_LOG_ERROR << logPrefix << "request body is empty!";
         return crow::response { 400, http::messages::bodyRequired.data() };
@@ -662,12 +674,11 @@ int main (int argc, char **argv) {
             CROW_LOG_WARNING << logPrefix << "resolved tag: " << tagStruct.fieldType;
 
             if (application->getClefIdStatus()) id.clefId = clef::utils::generateId();
-            crow::response response(handler->removeMusicTag(tagStruct, application->getClefIdStatus() ? &id.clefId : nullptr));
-
-            if (response.code == 200) {
-                return application->getTagHistoryDB().insertRemove(tagStruct, id);
+            if (auto resp = handler->removeMusicTag(tagStruct, application->getClefIdStatus() ? &id.clefId : nullptr)) {
+                CROW_LOG_ERROR << logPrefix << resp->body;
+                return std::move(*resp);
             }
-            return response;
+            return application->getTagHistoryDB().insertRemove(tagStruct, id);
         }
         CROW_LOG_ERROR << logPrefix << "request body is empty!";
         return crow::response { 400, http::messages::bodyRequired.data() };

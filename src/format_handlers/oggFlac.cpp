@@ -53,7 +53,7 @@ std::expected<json, std::string> OggFlac::listMusicTags(const std::string &fileP
     return std::unexpected(filePath + " does not have Xiph Comments");
 }
 
-crow::response OggFlac::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> OggFlac::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::Ogg::FLAC::File file{tagStruct.filePath.c_str()};
 
@@ -74,10 +74,10 @@ crow::response OggFlac::removeMusicTag(TagChangeRequest &tagStruct, std::string 
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " saved!";
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response OggFlac::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> OggFlac::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     TagLib::Ogg::FLAC::File file{tagStruct.filePath.c_str()};
 
     if (!file.isValid()) {
@@ -93,10 +93,10 @@ crow::response OggFlac::addMusicTag(TagChangeRequest &tagStruct, std::string *cl
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << "(" << __func__ << ") " << tagStruct.filePath << " saved!";
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response OggFlac::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> OggFlac::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::Ogg::FLAC::File file{tagStruct.filePath.c_str()};
 
@@ -116,5 +116,5 @@ crow::response OggFlac::editMusicTags(TagChangeRequest &tagStruct, std::string *
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
 
-    return crow::response { 200 };
+    return {};
 }

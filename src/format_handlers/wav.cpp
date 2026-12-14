@@ -56,7 +56,7 @@ std::expected<json, std::string> Wav::listMusicTags(const std::string &filePath)
     return j;
 }
 
-crow::response Wav::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wav::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::RIFF::WAV::File file { tagStruct.filePath.c_str() };
 
@@ -80,10 +80,10 @@ crow::response Wav::removeMusicTag(TagChangeRequest &tagStruct, std::string *cle
         return crow::response { 500, clef::http::messages::saveFailed.data() };
     }
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << " " << tagStruct.filePath << " is saved!";
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response Wav::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wav::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::RIFF::WAV::File file { tagStruct.filePath.c_str() };
 
@@ -107,10 +107,10 @@ crow::response Wav::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId
         return crow::response { 500, clef::http::messages::saveFailed.data() };
     }
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << " " << tagStruct.filePath << " is saved!";
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response Wav::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wav::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::RIFF::WAV::File file { tagStruct.filePath.c_str() };
 
@@ -133,5 +133,5 @@ crow::response Wav::editMusicTags(TagChangeRequest &tagStruct, std::string *clef
         return crow::response { 500, clef::http::messages::saveFailed.data() };
     }
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << " " << tagStruct.filePath << " is saved!";
-    return crow::response { 200 };
+    return {};
 }

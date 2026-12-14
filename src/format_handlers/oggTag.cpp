@@ -64,14 +64,14 @@ std::expected<json, std::string> OggTag::listMusicTags(const std::string &filePa
     return codecHandler(filePath)->listMusicTags(filePath);
 }
 
-crow::response OggTag::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> OggTag::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
    return codecHandler(tagStruct.filePath)->removeMusicTag(tagStruct, clefId);
 }
 
-crow::response OggTag::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> OggTag::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
    return codecHandler(tagStruct.filePath)->addMusicTag(tagStruct, clefId);
 }
 
-crow::response OggTag::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> OggTag::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
    return codecHandler(tagStruct.filePath)->editMusicTags(tagStruct, clefId);
 }

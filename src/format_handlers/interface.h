@@ -5,6 +5,7 @@
 #include <optional>
 #include <fileref.h>
 #include <string>
+#include <optional>
 #include <string_view>
 
 #include <crow/http_response.h>
@@ -26,9 +27,9 @@ namespace clef::music::handler {
         virtual std::expected<std::string, std::string> getTitle(std::string_view filepath) = 0;
         virtual std::expected<std::string, std::string> getGenre(std::string_view filepath) = 0;
         virtual std::expected<json, std::string> listMusicTags(const std::string &filePath) = 0;
-        virtual crow::response removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId = nullptr) = 0;
-        virtual crow::response addMusicTag(TagChangeRequest &tagStruct, std::string *clefId = nullptr) = 0;
-        virtual crow::response editMusicTags(TagChangeRequest &tagStruct, std::string *clefId = nullptr) = 0;
+        virtual std::optional<crow::response> removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId = nullptr) = 0;
+        virtual std::optional<crow::response> addMusicTag(TagChangeRequest &tagStruct, std::string *clefId = nullptr) = 0;
+        virtual std::optional<crow::response> editMusicTags(TagChangeRequest &tagStruct, std::string *clefId = nullptr) = 0;
         static std::expected<tag::Picture, crow::response> getAlbumCover(std::string_view filePath);
         static std::optional<crow::response> removeAlbumCover(std::string_view filePath);
         static std::optional<crow::response> setAlbumCover(std::string_view filePath, std::string_view body, std::string_view mimeType);

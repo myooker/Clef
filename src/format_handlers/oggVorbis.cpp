@@ -49,7 +49,7 @@ std::expected<json, std::string> OggVorbis::listMusicTags(const std::string &fil
     return j;
 }
 
-crow::response OggVorbis::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> OggVorbis::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     TagLib::Ogg::Vorbis::File file{tagStruct.filePath.c_str()};
     if (!file.isValid()) {
         CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
@@ -64,10 +64,10 @@ crow::response OggVorbis::removeMusicTag(TagChangeRequest &tagStruct, std::strin
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " saved!";
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response OggVorbis::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> OggVorbis::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     TagLib::Ogg::Vorbis::File file{tagStruct.filePath.c_str()};
 
     if (!file.isValid()) {
@@ -79,10 +79,10 @@ crow::response OggVorbis::addMusicTag(TagChangeRequest &tagStruct, std::string *
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << "(" << __func__ << ") " << tagStruct.filePath << " saved!";
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response OggVorbis::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> OggVorbis::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::Ogg::Vorbis::File file{tagStruct.filePath.c_str()};
 
@@ -100,5 +100,5 @@ crow::response OggVorbis::editMusicTags(TagChangeRequest &tagStruct, std::string
     file.save();
     CROW_LOG_INFO << "(OggVorbis::" << __func__ << ".multi) " << tagStruct.filePath << " saved!\n";
 
-    return crow::response { 200 };
+    return {};
 }

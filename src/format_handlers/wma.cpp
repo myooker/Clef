@@ -66,7 +66,7 @@ std::expected<json, std::string> Wma::listMusicTags(const std::string &filepath)
     return std::unexpected(std::string(filepath) + " is not valid");
 }
 
-crow::response Wma::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wma::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace TagLib;
     ASF::File file { tagStruct.filePath.data() };
     if (file.isValid()) {
@@ -88,13 +88,13 @@ crow::response Wma::removeMusicTag(TagChangeRequest &tagStruct, std::string *cle
             tag->setAttribute(key, values);
         if (clefId) ensureClefId(tag, clefId);
         file.save();
-        return crow::response { 200 };
+        return {};
     }
     CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
     return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
 }
 
-crow::response Wma::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wma::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace TagLib;
     ASF::File file { tagStruct.filePath.data() };
     if (file.isValid()) {
@@ -104,13 +104,13 @@ crow::response Wma::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId
         tag->addAttribute(key, value);
         if (clefId) ensureClefId(tag, clefId);
         file.save();
-        return crow::response { 200 };
+        return {};
     }
     CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
     return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
 }
 
-crow::response Wma::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wma::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace TagLib;
     ASF::File file { tagStruct.filePath.data() };
     if (file.isValid()) {
@@ -129,7 +129,7 @@ crow::response Wma::editMusicTags(TagChangeRequest &tagStruct, std::string *clef
         tag->setAttribute(key, values);
         if (clefId) ensureClefId(tag, clefId);
         if (file.save())
-            return crow::response { 200 };
+            return {};
 
         return crow::response { 500, clef::http::messages::saveFailed.data() };
     }

@@ -50,7 +50,7 @@ std::expected<json, std::string> Flac::listMusicTags(const std::string &filePath
     return std::unexpected(filePath + " does not have Xiph Comments");
 }
 
-crow::response Flac::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Flac::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::FLAC::File file { tagStruct.filePath.c_str() };
 
@@ -71,10 +71,10 @@ crow::response Flac::removeMusicTag(TagChangeRequest &tagStruct, std::string *cl
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " saved!";
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response Flac::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Flac::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::FLAC::File file { tagStruct.filePath.c_str() };
     if (!file.isValid()) {
@@ -91,10 +91,10 @@ crow::response Flac::addMusicTag(TagChangeRequest &tagStruct, std::string *clefI
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
     CROW_LOG_INFO << "(" << __func__ << ") " << tagStruct.filePath << " saved!";
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response Flac::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Flac::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::FLAC::File file { tagStruct.filePath.c_str() };
 
@@ -115,5 +115,5 @@ crow::response Flac::editMusicTags(TagChangeRequest &tagStruct, std::string *cle
     if (clefId) xiph::ensureClefId(tag, clefId);
     file.save();
 
-    return crow::response { 200 };
+    return {};
 }

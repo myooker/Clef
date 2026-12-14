@@ -60,7 +60,7 @@ std::expected<json, std::string> Mpeg::listMusicTags(const std::string &filePath
     return std::unexpected("The file does not have ID3v2Tag");
 }
 
-crow::response Mpeg::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Mpeg::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     using namespace TagLib;
     const fs::path path { tagStruct.filePath };
@@ -79,10 +79,10 @@ crow::response Mpeg::removeMusicTag(TagChangeRequest &tagStruct, std::string *cl
     if (clefId) id3v2::ensureClefId(tag, clefId);
     file.strip(MPEG::File::ID3v1);
     file.save(MPEG::File::AllTags, File::StripNone);
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response Mpeg::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Mpeg::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     using namespace TagLib;
 
@@ -101,10 +101,10 @@ crow::response Mpeg::addMusicTag(TagChangeRequest &tagStruct, std::string *clefI
     id3v2::addMusicTag(tag, tagStruct);
     if (clefId) id3v2::ensureClefId(tag, clefId);
     file.save(MPEG::File::AllTags, File::StripNone);
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response Mpeg::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Mpeg::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     using namespace TagLib;
 
@@ -123,5 +123,5 @@ crow::response Mpeg::editMusicTags(TagChangeRequest &tagStruct, std::string *cle
     id3v2::editMusicTags(tag, tagStruct);
     if (clefId) id3v2::ensureClefId(tag, clefId);
     file.save(MPEG::File::AllTags, File::StripNone);
-    return crow::response { 200 };
+    return {};
 }
