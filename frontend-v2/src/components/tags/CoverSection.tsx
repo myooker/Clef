@@ -19,7 +19,7 @@ export function CoverSection({ path }: { path?: string }) {
       {/* `--background` is only ~1% darker than the panel it sits on, so the
           recess comes from a black wash rather than a theme token. */}
       <div className="shrink-0 bg-black/20 px-4 py-4">
-        <AlbumCover path={path} />
+        <AlbumCover key={path} path={path} />
       </div>
       {/* The strip must be opaque or the tag rows show through it once stuck,
           so it repaints the layers the panel itself stacks (background, then

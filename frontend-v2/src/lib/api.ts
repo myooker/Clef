@@ -204,10 +204,26 @@ export const api = {
       xhr.send(form);
     }),
 
-  /**
-   * Placeholder cover-art endpoint. The backend implementation is a work in
-   * progress; the UI falls back to a placeholder when this 404s/500s.
-   */
+  setAlbumCover: async (path: string, file: File) => {
+    const res = await fetch(`${API_BASE}/cover?path=${encodeURIComponent(path)}`, {
+      method: "PUT",
+      credentials: "include",
+      headers: { "Content-Type": file.type },
+      body: file,
+    });
+    notifyUnauthorized(res.status);
+    if (!res.ok) throw new ApiError(await errorText(res), res.status);
+  },
+
+  removeAlbumCover: async (path: string) => {
+    const res = await fetch(`${API_BASE}/cover?path=${encodeURIComponent(path)}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+    notifyUnauthorized(res.status);
+    if (!res.ok) throw new ApiError(await errorText(res), res.status);
+  },
+
   albumCoverUrl: (path: string) =>
     `${API_BASE}/getalbumcover?path=${encodeURIComponent(path)}`,
 };

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Disc3, ImagePlus, ImageUp, Trash2, UploadCloud } from "lucide-react";
+import { useDialogs } from "@/hooks/useDialogs";
 import { api } from "@/lib/api";
 import {
   ContextMenu,
@@ -10,59 +11,101 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
-/**
- * Album-cover placeholder. GET /api/getalbumcover is a work-in-progress on the
- * backend, so we optimistically load it and fall back to a placeholder on error.
- *
- * The right-click menu and drag-and-drop are wired up as UI only — album-art
- * editing is not implemented on the backend yet, so the actions are stubs.
- */
+// File selection remounts AlbumCover. Keep edited URLs across those remounts
+// and notify a newly mounted view if an earlier request finishes late.
+const revisions = new Map<string, number>();
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function refreshCover(path: string) {
+  const revision = Date.now();
+  revisions.set(path, revision);
+  listeners.forEach((listener) => listener());
+  return revision;
+}
+
 export function AlbumCover({ path }: { path?: string }) {
-  const [failed, setFailed] = React.useState(false);
+  const { confirm } = useDialogs();
+  const [busy, setBusy] = React.useState(false);
+  const revision = React.useSyncExternalStore(subscribe, () =>
+    path ? revisions.get(path) ?? 0 : 0,
+  );
+  const [failedRevision, setFailedRevision] = React.useState<number>();
   const [dragging, setDragging] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  React.useEffect(() => setFailed(false), [path]);
+  const hasPicture = !!path && failedRevision !== revision;
 
-  const hasPicture = !!path && !failed;
+  const removePicture = async () => {
+    if (!path || busy) return;
+    if (!(await confirm({
+      title: "Delete cover art?",
+      description: "This removes all embedded pictures from this file.",
+      destructive: true,
+      confirmLabel: "Delete",
+    }))) return;
 
-  // TODO: wire up to the backend once album-art endpoints exist.
-  const stub = (message: string) => toast(message, "info");
+    setBusy(true);
+    try {
+      await api.removeAlbumCover(path);
+      setFailedRevision(refreshCover(path));
+      toast("Cover art removed", "success");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not remove cover art", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const uploadPicture = async (file: File) => {
+    if (!path || busy) return;
+    if (!file.type.startsWith("image/") || !file.size) {
+      toast("Choose a non-empty image file", "error");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await api.setAlbumCover(path, file);
+      refreshCover(path);
+      toast("Cover image sent", "info");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Could not upload cover art", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const pickFile = () => fileInputRef.current?.click();
 
   const onFileChosen = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      stub(
-        `“${file.name}” selected — ${hasPicture ? "replacing" : "adding"} cover art isn’t saved yet (backend pending)`,
-      );
-    }
     e.target.value = "";
+    if (file) void uploadPicture(file);
   };
 
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     setDragging(false);
-    if (hasPicture) return; // drop only replaces when there's no picture
-    const file = Array.from(e.dataTransfer.files).find((f) =>
-      f.type.startsWith("image/"),
-    );
-    if (file) {
-      stub(`“${file.name}” dropped — cover art isn’t saved yet (backend pending)`);
-    }
+    const file = e.dataTransfer.files[0];
+    if (file) void uploadPicture(file);
   };
 
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild>
+      <ContextMenuTrigger asChild disabled={!path || busy}>
         <div
           onContextMenu={(e) => e.stopPropagation()}
           onDragOver={(e) => {
-            if (!hasPicture && e.dataTransfer.types.includes("Files")) {
+            if (e.dataTransfer.types.includes("Files")) {
               e.preventDefault();
-              setDragging(true);
+              setDragging(!!path && !busy);
             }
           }}
           onDragLeave={() => setDragging(false)}
@@ -76,24 +119,28 @@ export function AlbumCover({ path }: { path?: string }) {
         >
           {hasPicture ? (
             <img
-              src={api.albumCoverUrl(path!)}
+              key={revision}
+              src={api.albumCoverUrl(path!) + (revision ? `&v=${revision}` : "")}
               alt="Album cover"
               className="h-full w-full object-cover"
-              onError={() => setFailed(true)}
+              onError={() => setFailedRevision(revision)}
               draggable={false}
             />
-          ) : dragging ? (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-primary">
-              <UploadCloud className="size-12" />
-              <span className="text-xs font-medium">Drop image to add cover</span>
-            </div>
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
               <Disc3 className="size-14 opacity-40" />
               <span className="text-xs opacity-70">No cover art</span>
-              <span className="text-[10px] opacity-50">
-                Drag &amp; drop or right-click
-              </span>
+              {path && (
+                <span className="text-[10px] opacity-50">
+                  Drag &amp; drop or right-click
+                </span>
+              )}
+            </div>
+          )}
+          {(dragging || busy) && (
+            <div role="status" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/90 text-xs font-medium">
+              {dragging && <UploadCloud className="size-12" />}
+              {busy ? "Updating cover…" : hasPicture ? "Drop to replace cover" : "Drop to add cover"}
             </div>
           )}
         </div>
@@ -102,20 +149,21 @@ export function AlbumCover({ path }: { path?: string }) {
       <ContextMenuContent>
         {hasPicture ? (
           <>
-            <ContextMenuItem onSelect={pickFile}>
+            <ContextMenuItem disabled={busy} onSelect={pickFile}>
               <ImageUp />
               Replace picture
             </ContextMenuItem>
             <ContextMenuItem
               variant="destructive"
-              onSelect={() => stub("Delete cover art isn’t wired up yet (backend pending)")}
+              disabled={busy}
+              onSelect={removePicture}
             >
               <Trash2 />
               Delete picture
             </ContextMenuItem>
           </>
         ) : (
-          <ContextMenuItem onSelect={pickFile}>
+          <ContextMenuItem disabled={busy} onSelect={pickFile}>
             <ImagePlus />
             Add picture
           </ContextMenuItem>
