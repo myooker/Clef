@@ -383,6 +383,65 @@ int main (int argc, char **argv) {
         return crow::response { 400, http::messages::pathRequired.data() };
     });
 
+    CROW_ROUTE(app, "/api/cover").methods("DELETE"_method)
+    ([&](const crow::request &req) {
+        using namespace clef;
+        constexpr std::string_view logPrefix { "(api/cover): " };
+
+        const char *path = req.url_params.get("path");
+        if (path) {
+            if (!application->isMountPoint(path)) {
+                CROW_LOG_ERROR << logPrefix << http::messages::pathForbidden.data();
+                return crow::response { 403, http::messages::pathForbidden.data() };
+            }
+            auto handler = Factory::create(clef::utils::getExtension(path));
+            if (!handler) {
+                CROW_LOG_ERROR << logPrefix;
+                return crow::response { 422, http::messages::unsupportedFileFormat.data() };
+            }
+            if (auto picture = handler->removeAlbumCover(path)) {
+                CROW_LOG_ERROR << logPrefix << picture->body;
+                return std::move(*picture);
+            }
+            return crow::response { 200 };
+        }
+        CROW_LOG_ERROR << logPrefix << http::messages::pathRequired.data();
+        return crow::response { 400, http::messages::pathRequired.data() };
+    });
+
+    CROW_ROUTE(app, "/api/cover").methods("PUT"_method)
+    ([&](const crow::request &req) {
+        using namespace clef;
+        constexpr std::string_view logPrefix { "(api/cover): " };
+
+        const char *path = req.url_params.get("path");
+        if (path) {
+            if (!application->isMountPoint(path)) {
+                CROW_LOG_ERROR << logPrefix << http::messages::pathForbidden.data();
+                return crow::response { 403, http::messages::pathForbidden.data() };
+            }
+            auto handler = Factory::create(clef::utils::getExtension(path));
+            if (!handler) {
+                CROW_LOG_ERROR << logPrefix;
+                return crow::response { 422, http::messages::unsupportedFileFormat.data() };
+            }
+            const auto &mimeType = req.get_header_value("Content-Type");
+            const auto &data = req.body;
+            CROW_LOG_DEBUG << logPrefix << " Content-Type: " << mimeType;
+            if (!mimeType.starts_with("image/")) {
+                CROW_LOG_ERROR << logPrefix << "Cover art must be an image";
+                return crow::response { 415, "Expected an image MIME type" };
+            }
+            if (auto picture = handler->setAlbumCover(path, data, mimeType)) {
+                CROW_LOG_ERROR << logPrefix << picture->body;
+                return std::move(*picture);
+            }
+            return crow::response { 200 };
+        }
+        CROW_LOG_ERROR << logPrefix << http::messages::pathRequired.data();
+        return crow::response { 400, http::messages::pathRequired.data() };
+    });
+
     CROW_ROUTE(app, "/api/gethistory").methods("GET"_method)
     ([&](const crow::request &req) {
         std::string fileIdentifier = req.url_params.get("identifier");
