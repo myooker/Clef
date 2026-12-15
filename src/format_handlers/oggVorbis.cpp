@@ -3,7 +3,7 @@
 #include <crow/logging.h>
 #include <vorbisfile.h>
 
-#include "../tags/xiph.h"
+#include "tags/xiph.h"
 
 using namespace clef::music::handler;
 namespace xiph = clef::music::xiph;

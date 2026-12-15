@@ -5,7 +5,7 @@
 #include <crow/logging.h>
 #include <textidentificationframe.h>
 
-#include "../../include/tagConstants.h"
+#include "tagConstants.h"
 
 namespace clef::music::id3v2 {
     using namespace clef::music::tag;

@@ -1,8 +1,8 @@
 #include "wav.h"
 #include <wavfile.h>
-#include "../tags/id3v2.h"
-#include "../tags/riff.h"
-#include "../../include/tagMapping.h"
+#include "tags/id3v2.h"
+#include "tags/riff.h"
+#include "tagMapping.h"
 
 using namespace clef::music::handler;
 using namespace clef::music::tag;

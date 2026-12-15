@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <crow/logging.h>
 
-#include "../../include/clefConstants.h"
-#include "../../include/tagConstants.h"
+#include "clefConstants.h"
+#include "tagConstants.h"
 
 namespace clef::music::mp4 {
     using namespace clef::music::tag;

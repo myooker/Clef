@@ -5,8 +5,8 @@
 #include <crow/logging.h>
 #include <mpegfile.h>
 
-#include "../tags/ape.h"
-#include "../tags/id3v2.h"
+#include "tags/ape.h"
+#include "tags/id3v2.h"
 
 namespace fs = std::filesystem;
 

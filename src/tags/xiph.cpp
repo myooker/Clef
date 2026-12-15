@@ -3,10 +3,10 @@
 #include <cstddef>
 
 #include <crow/logging.h>
-#include "../../include/clefConstants.h"
-#include "../../include/tagConstants.h"
-#include "../../include/tagMapping.h"
-#include "../../include/utils.h"
+#include "clefConstants.h"
+#include "tagConstants.h"
+#include "tagMapping.h"
+#include "utils.h"
 
 namespace clef::music::xiph {
 

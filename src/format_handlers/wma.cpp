@@ -4,8 +4,8 @@
 #include <tstringlist.h>
 #include <utility>
 
-#include "../../include/tagConstants.h"
-#include "../../include/tagMapping.h"
+#include "tagConstants.h"
+#include "tagMapping.h"
 
 using namespace clef::music::handler;
 

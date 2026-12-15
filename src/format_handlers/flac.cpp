@@ -4,7 +4,7 @@
 #include <flacfile.h>
 #include <flacpicture.h>
 
-#include "../tags/xiph.h"
+#include "tags/xiph.h"
 
 using namespace clef::music::handler;
 using namespace clef::music::tag;

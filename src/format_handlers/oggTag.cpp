@@ -9,7 +9,7 @@
 #include <speexfile.h>
 #include <vorbisfile.h>
 
-#include "../../include/tagMapping.h"
+#include "tagMapping.h"
 #include "oggFlac.h"
 #include "oggOpus.h"
 #include "oggSpeex.h"

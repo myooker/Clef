@@ -1,4 +1,4 @@
-#include "../../include/database/library.h"
+#include "database/library.h"
 
 #include <chrono>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <crow/logging.h>
 #include <fileref.h>
 
-#include "../format_handlers/factory.h"
+#include "format_handlers/factory.h"
 
 namespace fs = std::filesystem;
 

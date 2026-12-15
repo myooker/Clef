@@ -11,9 +11,9 @@
 #include <crow/http_response.h>
 #include <nlohmann/json.hpp>
 
-#include "../../include/picture.h"
-#include "../../include/tagChangeRequest.h"
-#include "../../include/tagMapping.h"
+#include "picture.h"
+#include "tagChangeRequest.h"
+#include "tagMapping.h"
 
 using json = nlohmann::json;
 

@@ -5,7 +5,7 @@
 #include <expected>
 #include <nlohmann/json.hpp>
 
-#include "../../include/tagChangeRequest.h"
+#include "tagChangeRequest.h"
 
 namespace clef::music::ape {
     using json = nlohmann::json;

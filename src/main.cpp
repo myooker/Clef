@@ -23,17 +23,17 @@
 #include <nlohmann/json.hpp>
 #include <SQLiteCpp/SQLiteCpp.h>
 
-//#include "../include/authentication/authMiddleware.h"
-#include "../include/directoryListing.h"
-#include "../include/clef.h"
-#include "../include/clefConstants.h"
-#include "../include/tagChangeRequest.h"
-#include "../include/tagConstants.h"
-#include "../include/database/library.h"
-#include "../include/database/tagHistory.h"
-//#include "../include/database/users.h"
-#include "../include/tagMapping.h"
-#include "../include/utils.h"
+//#include "authentication/authMiddleware.h"
+#include "directoryListing.h"
+#include "clef.h"
+#include "clefConstants.h"
+#include "tagChangeRequest.h"
+#include "tagConstants.h"
+#include "database/library.h"
+#include "database/tagHistory.h"
+//#include "database/users.h"
+#include "tagMapping.h"
+#include "utils.h"
 #include "format_handlers/factory.h"
 
 using json = nlohmann::json;

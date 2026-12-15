@@ -8,7 +8,7 @@
 #include <nlohmann/json.hpp>
 #include <xiphcomment.h>
 
-#include "../../include/tagChangeRequest.h"
+#include "tagChangeRequest.h"
 
 namespace clef::music::xiph {
     using json = nlohmann::json;

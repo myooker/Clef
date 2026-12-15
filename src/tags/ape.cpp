@@ -1,6 +1,6 @@
 #include "ape.h"
 
-#include "../../include/tagConstants.h"
+#include "tagConstants.h"
 
 namespace clef::music::ape {
     json listMusicTags(const APE::Tag *tag) {

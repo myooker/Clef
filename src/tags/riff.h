@@ -5,7 +5,7 @@
 
 #include <infotag.h>
 #include <nlohmann/json.hpp>
-#include "../../include/tagChangeRequest.h"
+#include "tagChangeRequest.h"
 
 namespace clef::music::riff {
     using namespace TagLib::RIFF;

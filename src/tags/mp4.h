@@ -8,7 +8,7 @@
 #include <mp4tag.h>
 #include <nlohmann/json.hpp>
 
-#include "../../include/tagChangeRequest.h"
+#include "tagChangeRequest.h"
 
 namespace clef::music::mp4 {
     using json = nlohmann::json;

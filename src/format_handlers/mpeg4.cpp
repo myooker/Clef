@@ -3,7 +3,7 @@
 #include <crow/logging.h>
 #include <mp4file.h>
 
-#include "../tags/mp4.h"
+#include "tags/mp4.h"
 
 using namespace clef::music::handler;
 
