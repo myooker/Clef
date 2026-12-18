@@ -53,7 +53,7 @@ export function FileList() {
     toFullPath,
     page,
   } = useExplorer();
-  const { query } = useSearch();
+  const { query, searching: searchPending, error: searchError } = useSearch();
   const parentRef = React.useRef<HTMLDivElement>(null);
 
   const rowVirtualizer = useVirtualizer({
@@ -122,6 +122,54 @@ export function FileList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection.lastIndex]);
 
+  const rows = (
+    <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative" }}>
+      {rowVirtualizer.getVirtualItems().map((vi) => {
+        const node = nodes[vi.index];
+        const fullPath = toFullPath(node);
+        const selected = selectedPaths.has(fullPath);
+        const name = basename(node.name);
+        return (
+          <div
+            key={fullPath}
+            data-index={vi.index}
+            onClick={(e) =>
+              selectIndex(vi.index, {
+                ctrl: e.ctrlKey || e.metaKey,
+                shift: e.shiftKey,
+              })
+            }
+            onDoubleClick={() => {
+              if (node.type === "directory") goInto(node);
+            }}
+            className={cn(
+              GRID,
+              "absolute left-0 top-0 w-full cursor-default select-none px-3 text-sm no-select",
+              "border-b border-border/40",
+              selected
+                ? "bg-primary/15 text-foreground"
+                : "hover:bg-accent/50",
+            )}
+            style={{
+              height: ROW_HEIGHT,
+              transform: `translateY(${vi.start}px)`,
+            }}
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <FileIcon type={node.type} />
+              <span className="truncate" title={name}>
+                {name}
+              </span>
+            </div>
+            <span className="truncate text-xs text-muted-foreground">
+              {fileTypeLabel(node)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Column header */}
@@ -141,64 +189,25 @@ export function FileList() {
         onScroll={handleScroll}
         className="relative min-h-0 flex-1 overflow-auto"
       >
-        {error ? (
+        {query ? (
+          // Search mode: the rows are library-wide /api/search matches.
+          searchError ? (
+            <EmptyState icon={<SearchX className="size-8" />} title="Search failed" subtitle={searchError} />
+          ) : searchPending && nodes.length === 0 ? (
+            <EmptyState icon={<Loader2 className="size-8 animate-spin" />} title="Searching…" />
+          ) : nodes.length === 0 ? (
+            <EmptyState icon={<SearchX className="size-8" />} title="No matches" subtitle={`Nothing matches “${query}”`} />
+          ) : (
+            rows
+          )
+        ) : error ? (
           <EmptyState icon={<SearchX className="size-8" />} title="Couldn’t load folder" subtitle={error} />
         ) : loading && nodes.length === 0 ? (
           <EmptyState icon={<Loader2 className="size-8 animate-spin" />} title="Loading…" />
         ) : nodes.length === 0 ? (
-          query ? (
-            <EmptyState icon={<SearchX className="size-8" />} title="No matches" subtitle={`Nothing matches “${query}”`} />
-          ) : (
-            <EmptyState icon={<FolderOpen className="size-8" />} title="This folder is empty" />
-          )
+          <EmptyState icon={<FolderOpen className="size-8" />} title="This folder is empty" />
         ) : (
-          <div
-            style={{ height: rowVirtualizer.getTotalSize(), position: "relative" }}
-          >
-            {rowVirtualizer.getVirtualItems().map((vi) => {
-              const node = nodes[vi.index];
-              const fullPath = toFullPath(node);
-              const selected = selectedPaths.has(fullPath);
-              const name = basename(node.name);
-              return (
-                <div
-                  key={fullPath}
-                  data-index={vi.index}
-                  onClick={(e) =>
-                    selectIndex(vi.index, {
-                      ctrl: e.ctrlKey || e.metaKey,
-                      shift: e.shiftKey,
-                    })
-                  }
-                  onDoubleClick={() => {
-                    if (node.type === "directory") goInto(node);
-                  }}
-                  className={cn(
-                    GRID,
-                    "absolute left-0 top-0 w-full cursor-default select-none px-3 text-sm no-select",
-                    "border-b border-border/40",
-                    selected
-                      ? "bg-primary/15 text-foreground"
-                      : "hover:bg-accent/50",
-                  )}
-                  style={{
-                    height: ROW_HEIGHT,
-                    transform: `translateY(${vi.start}px)`,
-                  }}
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <FileIcon type={node.type} />
-                    <span className="truncate" title={name}>
-                      {name}
-                    </span>
-                  </div>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {fileTypeLabel(node)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          rows
         )}
       </div>
 

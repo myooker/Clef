@@ -8,7 +8,18 @@ export interface FileNode {
   content?: FileNode[];
   /** Not currently emitted by the backend tree; shown as "—" when absent. */
   size?: number;
+  /**
+   * Absolute on-disk path, for nodes whose location is known independently of
+   * the current directory. Set on search results (`/api/search`), where
+   * `joinPath(currentPath, name)` would point at the wrong file.
+   */
+  absolutePath?: string;
 }
+
+/** Library search hits carry an absolute path. Only files include tag metadata. */
+export type SearchResult =
+  | { path: string; directory: true }
+  | { path: string; directory: false; title: string; artist: string; album: string };
 
 export interface DirectoryTree {
   name: string;

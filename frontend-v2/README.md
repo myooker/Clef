@@ -130,7 +130,7 @@ and the database column use `clefId`; the embedded music tag is `Clef_ID`.
   (back/forward) navigate history.
 - **Shortcuts** — `Ctrl+F` focus search, `Ctrl+A` select music files only,
   `↑`/`↓` (with `Shift`) move/extend selection, `Enter` open folder, `Esc`
-  clear selection.
+  clear and leave the search field when focused or clear selection in the file list.
 - **Right-click** — on a file/folder: New Folder / Rename (selects it first);
   elsewhere: no native browser menu.
 - **Tag panel** — album-cover placeholder; one textbox per tag; multi-valued

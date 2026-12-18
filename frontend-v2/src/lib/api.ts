@@ -4,6 +4,7 @@ import type {
   HistoryEntry,
   ListV2Response,
   NodeType,
+  SearchResult,
   TagGroups,
 } from "./types";
 import { basename } from "./utils";
@@ -141,6 +142,13 @@ export const api = {
       signal,
     ).then(toDirectoryTree);
   },
+
+  /** Search directory paths and file tags across the library, directories first. */
+  search: (q: string, signal?: AbortSignal) =>
+    jsonGet<SearchResult[]>(
+      `${API_BASE}/search?${new URLSearchParams({ q })}`,
+      signal,
+    ),
 
   getTags: (path: string, signal?: AbortSignal) =>
     jsonGet<unknown>(`${API_BASE}/tag?path=${encodeURIComponent(path)}`, signal)
