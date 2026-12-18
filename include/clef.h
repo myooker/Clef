@@ -10,6 +10,7 @@
 #include "clefConstants.h"
 #include "database/tagHistory.h"
 #include "database/users.h"
+#include "database/library.h"
 #include "authentication/sessionStore.h"
 
 namespace clef {
@@ -29,6 +30,7 @@ namespace clef {
         SQLite::Database m_database;
         storage::Users m_users;
         storage::TagHistory m_tagHistory;
+        storage::Library m_library;
         fs::path m_mappingPath { "data/mapping.json" };
         fs::path m_mountPoint { "/music" };
         bool m_useClefId { false };
@@ -46,9 +48,10 @@ namespace clef {
                     bool useClefId = defaultClefIdStatus,
                     int port = defaultPort) :
         m_databasePath { databasePath },
-        m_database { m_databasePath, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE },
+        m_database { m_databasePath, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE, 5000 },
         m_users { m_database },
         m_tagHistory { m_database },
+        m_library { m_database },
         m_mappingPath { mappingPath },
         m_mountPoint { mountPoint },
         m_useClefId { useClefId },
@@ -56,7 +59,6 @@ namespace clef {
             if (!isExist(m_mountPoint.c_str())) {
                 throw std::runtime_error ("Mount point does not exist: " + m_mountPoint.string());
             }
-            m_database.setBusyTimeout(5000);
         }
 
         Application(Application &&) = delete;
@@ -66,6 +68,7 @@ namespace clef {
         SQLite::Database &getDatabase() { return m_database; }
         [[nodiscard]] const storage::TagHistory &getTagHistoryDB() const { return m_tagHistory; }
         [[nodiscard]] const storage::Users &getUsersDB() const { return m_users; }
+        [[nodiscard]] const storage::Library &getLibrary() const { return m_library; }
         [[nodiscard]] std::string_view getMountPoint() const { return m_mountPoint.c_str(); }
         [[nodiscard]] bool getClefIdStatus() const { return m_useClefId; }
         [[nodiscard]] int getPort() const { return m_port; }

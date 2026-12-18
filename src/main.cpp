@@ -156,7 +156,7 @@ int main (int argc, char **argv) {
         cli.add_option("-p,--port", port,
             "The application's port to bind in. Default is 18080.")->default_val(18080);
         cli.add_option("-l,--log-level", debugLevel,
-                "temp")->default_val(crow::LogLevel::WARNING);
+                "temp")->default_val(crow::LogLevel::INFO);
         cli.add_option("--database-path", databasePath,
             "Database path location. Default is /");
         cli.add_flag("--use-clefid", useClefId, "");
@@ -497,6 +497,24 @@ int main (int argc, char **argv) {
         response.set_header("Content-Type", "application/json");
 
         return response;
+    });
+
+    CROW_ROUTE(app, "/api/search").methods("GET"_method)
+    ([&](const crow::request &req) {
+        using namespace clef;
+        using namespace clef::storage;
+
+        constexpr std::string_view logPrefix { "(api/search): " };
+        const char *query = req.url_params.get("q");
+        if (query) {
+            CROW_LOG_INFO << logPrefix << "searching for '" << query << "'";
+            crow::response res;
+            res.set_header("Content-Type", "application/json");
+            res.body = application->getLibrary().search(query).dump();
+            return res;
+        }
+        CROW_LOG_ERROR << logPrefix << http::messages::pathRequired;
+        return crow::response { 400, http::messages::pathRequired.data() };
     });
 
     CROW_ROUTE(app, "/api/edittag").methods("POST"_method)
@@ -963,8 +981,7 @@ int main (int argc, char **argv) {
 
     std::jthread scanner { [&](std::stop_token stop) {
         try {
-            clef::storage::Library library { application->getDatabase().getFilename() };
-            library.scan(application->getMountPoint(), stop);
+            application->getLibrary().scan(application->getMountPoint(), stop);
         } catch (std::exception &e) {
             CROW_LOG_ERROR << "Library scan failed: " << e.what();
         }
