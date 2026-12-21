@@ -1,5 +1,6 @@
 import * as React from "react";
-import { FileMusic, MousePointerClick, FileX2 } from "lucide-react";
+import { FileMusic, Image, MousePointerClick, FileX2 } from "lucide-react";
+import { PicturePreview } from "./PicturePreview";
 import { SingleFileTags } from "./SingleFileTags";
 import { MultiFileTags } from "./MultiFileTags";
 import { HistoryToggle } from "./HistoryToggle";
@@ -53,17 +54,22 @@ export function TagPanel() {
     setClefIdBadge(badge);
   }, []);
 
-  const status =
-    selection.files.length === 0
-      ? "No file selected"
-      : musicFiles.length === 1
-        ? basename(musicFiles[0].path)
-        : musicFiles.length > 1
-          ? `${musicFiles.length} music files`
-          : `${selection.files.length} selected · no music`;
+  const single = selection.files.length === 1 ? selection.files[0] : undefined;
+  const picture = single?.type === "picture" ? single : undefined;
+  const HeaderIcon = picture ? Image : FileMusic;
+  const displayedFile = picture ?? (musicFiles.length === 1 ? musicFiles[0] : undefined);
+  const status = displayedFile
+    ? basename(displayedFile.path)
+    : musicFiles.length > 1
+      ? `${musicFiles.length} music files`
+      : selection.files.length
+        ? `${selection.files.length} selected · no music`
+        : "No file selected";
 
   let body: React.ReactNode;
-  if (musicFiles.length === 1) {
+  if (picture) {
+    body = <PicturePreview key={picture.path} path={picture.path} />;
+  } else if (musicFiles.length === 1) {
     body = <SingleFileTags key={musicFiles[0].path} filePath={musicFiles[0].path} onClefId={onClefId} />;
   } else if (musicFiles.length > 1) {
     body = <MultiFileTags key={selectionKey} filePaths={musicFiles.map((file) => file.path)} />;
@@ -79,8 +85,8 @@ export function TagPanel() {
     body = (
       <EmptyPanel
         icon={<MousePointerClick className="size-10" />}
-        title="Select a music file"
-        subtitle="Choose a track to view and edit its tags. Ctrl+A selects every track in the folder."
+        title="Select a track or picture"
+        subtitle="Choose a track to edit its tags or a picture to preview it. Ctrl+A selects every track in the folder."
       />
     );
   }
@@ -89,18 +95,20 @@ export function TagPanel() {
     <aside className="flex w-[384px] shrink-0 flex-col border-l border-border bg-card/30">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          <FileMusic className="size-4 shrink-0 text-primary" />
+          <HeaderIcon className="size-4 shrink-0 text-primary" />
           <div className="flex min-w-0 flex-col leading-tight">
-            <span className="text-sm font-semibold">Tags</span>
+            <span className="text-sm font-semibold">{picture ? "Picture preview" : "Tags"}</span>
             <span className="truncate text-xs text-muted-foreground" title={status}>
               {status}
             </span>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {clefIdBadge}
-          <HistoryToggle />
-        </div>
+        {!picture && (
+          <div className="flex shrink-0 items-center gap-2">
+            {clefIdBadge}
+            <HistoryToggle />
+          </div>
+        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>

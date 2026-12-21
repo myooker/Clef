@@ -234,6 +234,9 @@ export const api = {
 
   albumCoverUrl: (path: string) =>
     `${API_BASE}/getalbumcover?path=${encodeURIComponent(path)}`,
+
+  fileUrl: (path: string) =>
+    `${API_BASE}/file?path=${encodeURIComponent(path)}`,
 };
 
 export { ApiError };

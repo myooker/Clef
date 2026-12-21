@@ -882,6 +882,43 @@ int main (int argc, char **argv) {
         return crow::response { 400, http::messages::pathRequired.data() };
     });
 
+    CROW_ROUTE(app, "/api/file").methods("GET"_method)
+    ([&](const crow::request &req) {
+        using namespace clef;
+        constexpr std::string_view logPrefix { "(api/file): " };
+
+        const char *path = req.url_params.get("path");
+        if (path) {
+            if (!application->isMountPoint(path)) {
+                CROW_LOG_ERROR << logPrefix << http::messages::pathForbidden;
+                return crow::response{403, http::messages::pathForbidden.data()};
+            }
+
+            auto getExtension = [](const char *p) -> std::string {
+                std::string temp {
+                    fs::path(p).extension().string()
+                };
+                temp.erase(0, 1);
+                std::ranges::transform(temp, temp.begin(), [](unsigned char c) {
+                    return static_cast<char>(std::tolower(c));
+                });
+                return temp;
+            };
+            std::ifstream file { path, std::ios::binary };
+            std::string mimeType = crow::response::get_mime_type(getExtension(path));
+            std::ostringstream buff;
+            buff << file.rdbuf();
+            CROW_LOG_DEBUG << logPrefix << "mimeType: " << mimeType;
+            crow::response res;
+            res.set_header("Content-Type", mimeType);
+            res.body = std::move(buff).str();
+
+            return res;
+        }
+        CROW_LOG_ERROR << logPrefix << http::messages::pathRequired;
+        return crow::response { 400, http::messages::pathRequired.data() };
+});
+
     CROW_ROUTE(app, "/api/tag-registry")
     ([]() {
         using namespace clef::music::tag;
