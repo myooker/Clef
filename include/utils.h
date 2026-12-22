@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <source_location>
 #include <string>
 #include <string_view>
 
@@ -17,6 +18,7 @@ namespace clef::utils {
     std::string generateId(std::size_t t=16);
     std::string getExtension(const std::string &path);
     std::string toUpperCase(std::string_view s);
+    std::string getFunctionName(const std::source_location &location = std::source_location::current());
 }
 
 #endif // CLEF_UTILS_H

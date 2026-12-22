@@ -110,4 +110,8 @@ namespace clef::utils {
         });
         return temp;
     }
+
+    std::string getFunctionName(const std::source_location& location) {
+        return location.function_name();
+    }
 }
