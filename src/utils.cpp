@@ -2,10 +2,39 @@
 
 #include <algorithm>
 #include <cctype>
+#include <crow/http_response.h>
 #include <filesystem>
 #include <random>
 
 namespace clef::utils {
+    template<typename T>
+        requires (std::same_as<T, AsMimeType> || std::same_as<T, AsEntityType>)
+    T::type fileExtensionToType(const std::filesystem::path &path) {
+        auto ext = path.extension().string();
+        ext.erase(0, 1);
+        std::ranges::transform(ext, ext.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+
+        if constexpr (std::same_as<T, AsMimeType>) {
+            return crow::response::get_mime_type(ext);
+        } else {
+            static constexpr std::string_view music[] {
+                "mp3", "flac", "m4a", "ogg", "opus", "aac", "wma", "wav", "aif", "aiff", "alac"
+            };
+            static constexpr std::string_view pictures[] {
+                "jpg", "jpeg", "jfif", "png", "apng", "gif", "webp", "avif", "bmp",
+                "tif", "tiff", "svg", "ico", "heic", "heif"
+            };
+            if (std::ranges::find(music, ext) != std::end(music)) return EntityType::music;
+            if (std::ranges::find(pictures, ext) != std::end(pictures)) return EntityType::picture;
+            return EntityType::file;
+        }
+    }
+
+    template std::string fileExtensionToType<AsMimeType>(const std::filesystem::path &);
+    template EntityType fileExtensionToType<AsEntityType>(const std::filesystem::path &);
+
     bool naturalLess(std::string_view l, std::string_view r) {
         std::size_t i = 0, j = 0;
         while (i < l.size() && j < r.size()) {

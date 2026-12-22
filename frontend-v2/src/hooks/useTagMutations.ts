@@ -15,7 +15,7 @@ import { useToast } from "@/components/ui/toast";
  * transitional UI (a pending value box, a "saving" row) in place until the
  * write actually lands instead of tearing it down on click.
  *
- * `tagType`/`fieldType` here is always a **raw** tag name — the one the edited
+ * `tagType` here is always a **raw** tag name — the one the edited
  * file reported. Folder-scope writes resolve it per file within the selected
  * format, so one metadata block cannot overwrite another block's field.
  */
@@ -94,11 +94,11 @@ export function useTagMutations(reload: () => void, format?: string) {
 
     async removeFile(
       filePath: string,
-      fieldType: string,
+      tagType: string,
       value: string,
     ): Promise<boolean> {
       try {
-        await api.removeField({ path: filePath, fieldType, value, format });
+        await api.removeField({ path: filePath, tagType, value, format });
         toast("Field removed", "success");
         reload();
         return true;
@@ -108,21 +108,21 @@ export function useTagMutations(reload: () => void, format?: string) {
       }
     },
 
-    removeFolder(fieldType: string, value: string) {
+    removeFolder(tagType: string, value: string) {
       return runFolder("Removed field from", async (path, tags) => {
-        const raw = rawKeyIn(tagIndex, tags, fieldType);
+        const raw = rawKeyIn(tagIndex, tags, tagType);
         if (!raw) return false;
-        return api.removeField({ path, fieldType: raw, value, format });
+        return api.removeField({ path, tagType: raw, value, format });
       });
     },
 
     async addFile(
       filePath: string,
-      fieldType: string,
+      tagType: string,
       value: string,
     ): Promise<boolean> {
       try {
-        await api.addField({ path: filePath, fieldType, value: value || "none", format });
+        await api.addField({ path: filePath, tagType, value: value || "none", format });
         toast("Field added", "success");
         reload();
         return true;
@@ -134,13 +134,13 @@ export function useTagMutations(reload: () => void, format?: string) {
 
     /**
      * Adding a value to a field that already exists in the file uses that
-     * file's raw name; for a field it doesn't have yet, `fieldType` goes
+     * file's raw name; for a field it doesn't have yet, `tagType` goes
      * through as typed and the backend resolves it.
      */
-    addFolder(fieldType: string, value: string) {
+    addFolder(tagType: string, value: string) {
       return runFolder("Added field to", async (path, tags) => {
-        const raw = rawKeyIn(tagIndex, tags, fieldType) ?? fieldType;
-        return api.addField({ path, fieldType: raw, value: value || "none", format });
+        const raw = rawKeyIn(tagIndex, tags, tagType) ?? tagType;
+        return api.addField({ path, tagType: raw, value: value || "none", format });
       });
     },
   };

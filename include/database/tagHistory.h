@@ -1,6 +1,7 @@
 #ifndef CLEF_TAGHISTORYDATABASE_H
 #define CLEF_TAGHISTORYDATABASE_H
 
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -21,8 +22,23 @@ namespace clef::storage {
         std::string action { "NULL" };
     };
 
+    enum class HistoryLookup {
+        Path,
+        ClefId
+    };
+
+    struct UndoTarget {
+        int id {};
+        std::string clefId {};
+        std::string path {};
+        std::string tag {};
+        std::string format {};
+    };
+
     class TagHistory {
     private:
+        static constexpr char undoFilter[] =
+            " WHERE id >= ? AND (clefId = ? OR path = ?) AND tag = ? AND format IS ?";
         SQLite::Database &m_database;
     public:
         TagHistory(SQLite::Database &database)
@@ -65,6 +81,10 @@ namespace clef::storage {
         crow::response insertRemove(const TagChangeRequest &tagStruct, const id &idStruct) const;
         crow::response insertEdit(const TagChangeRequest &tagStruct, const id &idStruct) const;
         crow::response deleteFile(const std::string &path) const;
+        SQLite::Statement getHistory(const std::string &identifier, HistoryLookup lookup) const;
+        std::optional<UndoTarget> getUndoTarget(int id, std::string_view clefId, std::string_view path) const;
+        SQLite::Statement getUndoHistory(const UndoTarget &target) const;
+        void deleteUndoHistory(const UndoTarget &target) const;
     };
 }
 

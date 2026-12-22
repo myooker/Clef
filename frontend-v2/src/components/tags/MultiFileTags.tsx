@@ -200,18 +200,18 @@ function MultiTagFormat({ format, groups, filePaths, reload }: {
     await runAll("Removed field from", targets, (path, i) =>
       api.removeField({
         path,
-        fieldType: row.perFileKey[i] as string,
+        tagType: row.perFileKey[i] as string,
         value: row.perFileOld[i] ?? "",
         format,
       }),
     );
   };
 
-  const addAll = (fieldType: string, value: string) =>
+  const addAll = (tagType: string, value: string) =>
     runAll(
       "Added field to",
       paths.map((_, i) => i),
-      (path) => api.addField({ path, fieldType, value: value || "none", format }),
+      (path) => api.addField({ path, tagType, value: value || "none", format }),
     );
   return (
     <TagPanelContextMenu

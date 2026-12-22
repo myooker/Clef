@@ -9,7 +9,7 @@ import { useApp } from "@/context/AppContext";
 import { useSearch } from "@/context/SearchContext";
 
 export function Header() {
-  const { mountPoint, status } = useApp();
+  const { mountPoint } = useApp();
   const { query, setQuery, inputRef, searching } = useSearch();
   const [settingsOpen, setSettingsOpen] = React.useState(false);
 
@@ -20,7 +20,7 @@ export function Header() {
         <div className="flex min-w-0 flex-col leading-tight">
           <h1 className="truncate text-sm font-semibold">Clef</h1>
           <span className="truncate font-mono text-xs text-muted-foreground">
-            {mountPoint ?? (status === "connecting" ? "Connecting…" : "—")}
+            {mountPoint}
           </span>
         </div>
       </div>

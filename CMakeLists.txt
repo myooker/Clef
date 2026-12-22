@@ -53,6 +53,17 @@ target_sources(Clef PRIVATE
     src/tags/mp4.cpp
     src/tags/riff.cpp
     src/tags/xiph.cpp
+
+    # Routes
+    src/routes/health.cpp
+    src/routes/settings.cpp
+    src/routes/auth.cpp
+    src/routes/filesystem.cpp
+    src/routes/files.cpp
+    src/routes/cover.cpp
+    src/routes/tags.cpp
+    src/routes/library.cpp
+    src/routes/history.cpp
 )
 
 target_include_directories(Clef PRIVATE

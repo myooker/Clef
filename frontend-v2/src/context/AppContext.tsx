@@ -4,18 +4,16 @@ import { buildTagIndex, EMPTY_TAG_INDEX, type TagIndex } from "@/lib/tagRegistry
 import type { AppSettings } from "@/lib/types";
 
 export type ConnectionStatus =
-  | "connecting"
   | "connected"
   | "disconnected"
   | "error";
 
 interface AppContextValue {
-  ready: boolean;
-  mountPoint: string | null;
-  settings: AppSettings | null;
+  mountPoint: string;
+  settings: AppSettings;
   /** true when the backend was started with --use-clefid (history keyed by clefId). */
   useClefId: boolean;
-  /** Raw ↔ display-name translation table from GET /api/tag-registry. */
+  /** Raw ↔ display-name translation table from GET /api/tagMap. */
   tagIndex: TagIndex;
   status: ConnectionStatus;
 }
@@ -28,70 +26,39 @@ export function useApp(): AppContextValue {
   return ctx;
 }
 
-const POLL_INTERVAL_MS = 3000;
 const HEARTBEAT_INTERVAL_MS = 60_000;
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [mountPoint, setMountPoint] = React.useState<string | null>(null);
-  const [settings, setSettings] = React.useState<AppSettings | null>(null);
+export function AppProvider({ children, settings }: { children: React.ReactNode; settings: AppSettings }) {
   const [tagIndex, setTagIndex] = React.useState<TagIndex>(EMPTY_TAG_INDEX);
-  const [status, setStatus] = React.useState<ConnectionStatus>("connecting");
+  const [status, setStatus] = React.useState<ConnectionStatus>("connected");
 
-  // Bootstrap: poll for the mount point until the backend is reachable, then
-  // load settings + tag registry.
+  // AuthGate already loaded settings. The registry is optional.
   React.useEffect(() => {
-    let cancelled = false;
-    let timer: number | undefined;
-
-    async function boot() {
-      try {
-        const { path } = await api.getMountPoint();
-        if (cancelled) return;
-        setMountPoint(path);
-        setStatus("connected");
-
-        // Best-effort: these shouldn't block the app if they fail.
-        api.getSettings().then(
-          (s) => !cancelled && setSettings(s),
-          () => undefined,
-        );
-        api.getTagRegistry().then(
-          (r) => !cancelled && setTagIndex(buildTagIndex(r)),
-          () => undefined,
-        );
-      } catch {
-        if (cancelled) return;
-        setStatus("connecting");
-        timer = window.setTimeout(boot, POLL_INTERVAL_MS);
-      }
-    }
-
-    boot();
-    return () => {
-      cancelled = true;
-      if (timer) window.clearTimeout(timer);
-    };
+    const controller = new AbortController();
+    api.getTagRegistry(controller.signal).then(
+      (registry) => setTagIndex(buildTagIndex(registry)),
+      () => undefined,
+    );
+    return () => controller.abort();
   }, []);
 
   // Heartbeat once connected.
   React.useEffect(() => {
-    if (!mountPoint) return;
     const id = window.setInterval(async () => {
       try {
-        const ok = await api.heartbeat();
+        const ok = await api.checkHealth();
         setStatus(ok ? "connected" : "error");
       } catch {
         setStatus("disconnected");
       }
     }, HEARTBEAT_INTERVAL_MS);
     return () => window.clearInterval(id);
-  }, [mountPoint]);
+  }, []);
 
   const value: AppContextValue = {
-    ready: mountPoint !== null,
-    mountPoint,
+    mountPoint: settings.mountpoint,
     settings,
-    useClefId: settings?.clef_id ?? false,
+    useClefId: settings.clef_id,
     tagIndex,
     status,
   };

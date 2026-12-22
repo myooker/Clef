@@ -28,32 +28,27 @@ export interface DirectoryTree {
   /** Absolute path this tree was built for; a file request resolves to its parent. */
   path?: string;
   /**
-   * Entries in the directory as a whole (`/api/list-v2`). Equal to
+   * Entries in the directory as a whole (`/api/list`). Equal to
    * `content.length` while we fetch with `limit=0`; kept separate so a switch
    * to server-side paging doesn't have to touch every consumer.
    */
   total?: number;
 }
 
-/**
- * Wire shape of `/api/list-v2`. Flat and pre-sorted, unlike the nested tree the
- * old `/api/list` returned. Adapted to `DirectoryTree` in `lib/api.ts` so the
- * rest of the app keeps a single internal model.
- */
-export interface ListV2Entity {
+/** Flat, pre-sorted entries from `/api/list`. */
+export interface DirectoryListEntity {
   name: string;
-  /** Backend spelling: "directory" | "music-file" | "picture-file" | "file". */
   type: string;
   extension?: string;
   size?: number;
 }
 
-export interface ListV2Response {
+export interface DirectoryListResponse {
   path: string;
   total: number;
   offset: number;
   limit: number;
-  entities: ListV2Entity[];
+  entities: DirectoryListEntity[];
 }
 
 export interface AppSettings {

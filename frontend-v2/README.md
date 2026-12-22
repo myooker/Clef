@@ -99,19 +99,20 @@ location /api/ {
 
 ## Backend endpoints used
 
-`tag-registry` returns the normalization table as `{ "Display Name": ["RAW",
+`GET /api/tagMap` returns the normalization table as `{ "Display Name": ["RAW",
 …] }`; the older bare `string[]` of names is still accepted (it just leaves
 every tag showing its raw spelling).
 
-From `api.md`: `getmntpoint`, `list`, `tag`, `tag-registry`, `gethistory`,
-`edittag`, `addfieldtag`, `removefieldtag`, `mkdir`, `rename`, `store`,
-`heartbeat`, and `getalbumcover` (**placeholder** — the UI loads it and falls
-back to a "No cover art" placeholder until you implement it).
-
-Also used (not in `api.md`, present in the backend): `settings` (reads
-Clef_ID mode via the backend's `clef_id` field / mountpoint / version) and `undo`
-(per-entry history undo). All API
-calls degrade gracefully if an endpoint is missing.
+- `GET /api/settings` checks the session and supplies `mountpoint`, `clef_id`,
+  and `version`. The editor checks `GET /api/health` every minute.
+- `GET /api/list` lists the current directory. `GET /api/search` searches the
+  library. `GET /api/files?path=…` returns audio tags or a picture preview.
+- `POST /api/directories` creates a folder, `PATCH /api/rename` renames a file
+  or folder, and `POST /api/store` uploads a file.
+- `/api/cover` supports `GET`, `PUT`, and `DELETE` for album art.
+- `/api/tags` supports `POST` to add, `PATCH` to edit, and `DELETE` to remove a tag value.
+- `GET /api/history?identifier=…` looks up changes by file path or Clef_ID.
+  `POST /api/undo` reverts changes using the selected history entry.
 
 > Note: `/api/events/delete` is intentionally **not** called from the UI — it's
 > driven by the backend's inotify + curl watcher. The Clef_ID is shown as a
@@ -136,9 +137,9 @@ and the database column use `clefId`; the embedded music tag is `Clef_ID`.
 - **Tag panel** — album-cover placeholder; one textbox per tag; multi-valued
   tags (Artists, etc.) render one box per value with a hover cross; delete asks
   for confirmation; edits offer **Save file** / **Save folder**; add-field with
-  tag-registry autocomplete. Right-click: Add / Remove tag field.
+  tag name autocomplete. Right-click: Add / Remove tag field.
 - **Tag names** — the backend reads and writes **raw** container names (`TPE2`,
-  `©gen`, `ALBUMARTIST`, `TXXX:Artists`); `GET /api/tag-registry` supplies the
+  `©gen`, `ALBUMARTIST`, `TXXX:Artists`); `GET /api/tagMap` supplies the
   display names they normalize to. Matching is **exact**: a raw name the table
   doesn't list verbatim keeps its own spelling (`AUTHOR` is not the table's ASF
   `Author`), so widening coverage means editing `mapping.json`, not the UI. The

@@ -1,12 +1,13 @@
 import * as React from "react";
 import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
 import { api, ApiError, onUnauthorized } from "@/lib/api";
+import type { AppSettings } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type AuthState = "checking" | "signed-out" | "signed-in" | "unavailable";
+type AuthState = "checking" | "signed-out" | "unavailable" | AppSettings;
 
-export function AuthGate({ children }: { children: React.ReactNode }) {
+export function AuthGate({ children }: { children: (settings: AppSettings) => React.ReactNode }) {
   const [state, setState] = React.useState<AuthState>("checking");
   const [attempt, setAttempt] = React.useState(0);
   const [message, setMessage] = React.useState("");
@@ -19,7 +20,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     const controller = new AbortController();
     api.checkSession(controller.signal).then(
-      () => { if (!controller.signal.aborted) setState("signed-in"); },
+      (settings) => { if (!controller.signal.aborted) setState(settings); },
       (error: unknown) => {
         if (controller.signal.aborted) return;
         setState(error instanceof ApiError && error.status === 401 ? "signed-out" : "unavailable");
@@ -28,7 +29,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return () => controller.abort();
   }, [attempt]);
 
-  if (state === "signed-in") return <>{children}</>;
+  if (typeof state === "object") return children(state);
 
   return (
     <main className="relative flex h-full min-h-0 items-start justify-center overflow-y-auto bg-background px-5 py-10 sm:py-16">
@@ -53,7 +54,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
               <Button className="w-full" onClick={() => { setState("checking"); setAttempt((n) => n + 1); }}>Try again</Button>
             </div>
           ) : (
-            <LoginForm message={message} onSignedIn={() => { setMessage(""); setState("signed-in"); }} />
+            <LoginForm message={message} onSignedIn={(settings) => { setMessage(""); setState(settings); }} />
           )}
         </section>
         <p className="mt-6 text-center text-xs text-muted-foreground">A little order for your music collection.</p>
@@ -62,7 +63,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   );
 }
 
-function LoginForm({ message, onSignedIn }: { message: string; onSignedIn: () => void }) {
+function LoginForm({ message, onSignedIn }: { message: string; onSignedIn: (settings: AppSettings) => void }) {
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [visible, setVisible] = React.useState(false);
@@ -84,10 +85,10 @@ function LoginForm({ message, onSignedIn }: { message: string; onSignedIn: () =>
     try {
       await api.login(username, password, controller.signal);
       loginAccepted = true;
-      await api.checkSession(controller.signal);
+      const settings = await api.checkSession(controller.signal);
       if (!controller.signal.aborted) {
         setPassword("");
-        onSignedIn();
+        onSignedIn(settings);
       }
     } catch (error: unknown) {
       if (controller.signal.aborted) return;

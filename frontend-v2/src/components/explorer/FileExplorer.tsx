@@ -1,5 +1,5 @@
 import * as React from "react";
-import { FolderPlus, FolderOpen, Pencil, Loader2 } from "lucide-react";
+import { FolderPlus, FolderOpen, Pencil } from "lucide-react";
 import { NavToolbar } from "./NavToolbar";
 import { FileList } from "./FileList";
 import {
@@ -15,7 +15,7 @@ import { useFileActions } from "@/hooks/useFileActions";
 import { basename } from "@/lib/utils";
 import type { FileNode } from "@/lib/types";
 
-export function FileExplorer({ connecting }: { connecting: boolean }) {
+export function FileExplorer() {
   const { nodes, selectIndex, clearSelection, goBack, goForward, revealFile } =
     useExplorer();
   const { newFolder, rename } = useFileActions();
@@ -113,13 +113,6 @@ export function FileExplorer({ connecting }: { connecting: boolean }) {
           )}
         </ContextMenuContent>
       </ContextMenu>
-
-      {connecting && (
-        <div className="absolute inset-0 top-11 z-10 flex flex-col items-center justify-center gap-3 bg-background/80 backdrop-blur-sm">
-          <Loader2 className="size-8 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Waiting for the backend…</p>
-        </div>
-      )}
     </div>
   );
 }
