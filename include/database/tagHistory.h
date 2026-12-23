@@ -1,6 +1,7 @@
 #ifndef CLEF_TAGHISTORYDATABASE_H
 #define CLEF_TAGHISTORYDATABASE_H
 
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -39,10 +40,10 @@ namespace clef::storage {
     private:
         static constexpr char undoFilter[] =
             " WHERE id >= ? AND (clefId = ? OR path = ?) AND tag = ? AND format IS ?";
-        SQLite::Database &m_database;
+        SQLite::Database m_database;
     public:
-        TagHistory(SQLite::Database &database)
-            : m_database(database)
+        explicit TagHistory(const std::filesystem::path &path)
+            : m_database(path, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE, 5000)
         {
             m_database.exec(R"(
                 CREATE TABLE IF NOT EXISTS tag_history (
@@ -67,16 +68,15 @@ namespace clef::storage {
             }
             if (hasLegacyId) {
                 CROW_LOG_WARNING << "Migrating database: renaming column 'rteid' to 'clefid'";
-                database.exec("ALTER TABLE tag_history RENAME COLUMN rteid TO clefid");
+                m_database.exec("ALTER TABLE tag_history RENAME COLUMN rteid TO clefid");
             }
             if (!hasFormatCol) {
                 CROW_LOG_WARNING << "Migrating database: adding history column 'format'";
-                database.exec("ALTER TABLE tag_history ADD COLUMN format TEXT");
+                m_database.exec("ALTER TABLE tag_history ADD COLUMN format TEXT");
             }
             CROW_LOG_WARNING << "Database migration completed";
         }
 
-        SQLite::Database &getDatabase() { return m_database; }
         crow::response insertAdd(const TagChangeRequest &tagStruct, const id &idStruct) const;
         crow::response insertRemove(const TagChangeRequest &tagStruct, const id &idStruct) const;
         crow::response insertEdit(const TagChangeRequest &tagStruct, const id &idStruct) const;

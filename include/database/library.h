@@ -24,10 +24,10 @@ namespace clef::storage {
 
     class Library {
     private:
-        SQLite::Database &m_database;
+        SQLite::Database m_database;
     public:
-        explicit Library(SQLite::Database &database)
-            : m_database(database)
+        explicit Library(const std::filesystem::path &path)
+            : m_database(path, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE, 5000)
         {
             m_database.exec(R"(
                 CREATE TABLE IF NOT EXISTS library (
