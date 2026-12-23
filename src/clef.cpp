@@ -1,4 +1,4 @@
-#include "../include/clef.h"
+#include "clef.h"
 
 namespace clef {
     bool Application::isExist(std::string_view path) const {

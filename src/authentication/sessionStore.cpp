@@ -1,5 +1,5 @@
-#include "../../include/authentication/sessionStore.h"
-#include "../../include/utils.h"
+#include "authentication/sessionStore.h"
+#include "utils.h"
 
 namespace clef {
     std::string SessionStore::createSession(std::uint32_t id) {

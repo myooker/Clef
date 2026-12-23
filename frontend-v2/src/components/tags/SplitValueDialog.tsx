@@ -89,10 +89,10 @@ export function SplitValueDialog({
     try {
       if (scope === "file") {
         for (const part of parts) {
-          await api.addField({ path: filePath, fieldType: field, value: part, format });
+          await api.addField({ path: filePath, tagType: field, value: part, format });
         }
         if (!keepOriginal) {
-          await api.removeField({ path: filePath, fieldType: sourceKey, value, format });
+          await api.removeField({ path: filePath, tagType: sourceKey, value, format });
         }
         toast(`Split into ${parts.length} values`, "success");
       } else {
@@ -117,11 +117,11 @@ export function SplitValueDialog({
             ];
             if (fileParts.length < 2) return;
             for (const part of fileParts) {
-              await api.addField({ path, fieldType: field, value: part, format });
+              await api.addField({ path, tagType: field, value: part, format });
             }
             if (!keepOriginal) {
               for (const s of sources) {
-                await api.removeField({ path, fieldType: rawKey, value: s, format });
+                await api.removeField({ path, tagType: rawKey, value: s, format });
               }
             }
             touched += 1;

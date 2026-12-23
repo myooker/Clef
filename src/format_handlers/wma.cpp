@@ -4,8 +4,8 @@
 #include <tstringlist.h>
 #include <utility>
 
-#include "../../include/tagConstants.h"
-#include "../../include/tagMapping.h"
+#include "tagConstants.h"
+#include "tagMapping.h"
 
 using namespace clef::music::handler;
 
@@ -66,7 +66,7 @@ std::expected<json, std::string> Wma::listMusicTags(const std::string &filepath)
     return std::unexpected(std::string(filepath) + " is not valid");
 }
 
-crow::response Wma::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wma::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace TagLib;
     ASF::File file { tagStruct.filePath.data() };
     if (file.isValid()) {
@@ -79,7 +79,7 @@ crow::response Wma::removeMusicTag(TagChangeRequest &tagStruct, std::string *cle
         if (match == values.end()) {
             CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": specified tag was not found in"
                                                 << tagStruct.filePath;
-            return { 404, "Specified tag was not found" };
+            return crow::response { 422, clef::http::messages::tagValueNotFound.data() };
         }
         values.erase(match);
         if (values.isEmpty())
@@ -88,13 +88,13 @@ crow::response Wma::removeMusicTag(TagChangeRequest &tagStruct, std::string *cle
             tag->setAttribute(key, values);
         if (clefId) ensureClefId(tag, clefId);
         file.save();
-        return crow::response { 200 };
+        return {};
     }
     CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
-    return crow::response { 500, tagStruct.filePath + " is not valid" };
+    return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
 }
 
-crow::response Wma::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wma::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace TagLib;
     ASF::File file { tagStruct.filePath.data() };
     if (file.isValid()) {
@@ -104,13 +104,13 @@ crow::response Wma::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId
         tag->addAttribute(key, value);
         if (clefId) ensureClefId(tag, clefId);
         file.save();
-        return crow::response { 200 };
+        return {};
     }
     CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
-    return crow::response { 500, tagStruct.filePath + " is not valid" };
+    return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
 }
 
-crow::response Wma::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wma::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace TagLib;
     ASF::File file { tagStruct.filePath.data() };
     if (file.isValid()) {
@@ -123,20 +123,16 @@ crow::response Wma::editMusicTags(TagChangeRequest &tagStruct, std::string *clef
         if (match == values.end()) {
             CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": specified tag was not found in"
                                                 << tagStruct.filePath;
-            return { 404, "Specified tag was not found" };
+            return crow::response { 422, clef::http::messages::replacementValueNotFound.data() };
         }
         *match = tagStruct.replaceWith;
         tag->setAttribute(key, values);
         if (clefId) ensureClefId(tag, clefId);
         if (file.save())
-            return crow::response { 200 };
+            return {};
 
-        return crow::response { 500 };
+        return crow::response { 500, clef::http::messages::saveFailed.data() };
     }
     CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.filePath << " is not valid";
-    return crow::response { 500, tagStruct.filePath + " is not valid" };
-}
-
-std::expected<std::string, std::string> Wma::resolveTag(std::string_view tag, std::string_view) {
-    return tag::getTagMap()->resolve(tag.data(), "asf");
+    return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
 }

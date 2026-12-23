@@ -19,9 +19,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <TooltipProvider delayDuration={300}>
             <DialogsProvider>
               <AuthGate>
-                <AppProvider>
-                  <App />
-                </AppProvider>
+                {(settings) => (
+                  <AppProvider settings={settings}>
+                    <App />
+                  </AppProvider>
+                )}
               </AuthGate>
             </DialogsProvider>
           </TooltipProvider>

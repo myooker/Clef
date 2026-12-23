@@ -8,7 +8,7 @@
 #include <nlohmann/json.hpp>
 #include <id3v1tag.h>
 
-#include "../../include/tagChangeRequest.h"
+#include "tagChangeRequest.h"
 
 namespace clef::music::id3v1 {
     using json = nlohmann::json;

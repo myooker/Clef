@@ -1,4 +1,4 @@
-#include "../include/tagMapping.h"
+#include "tagMapping.h"
 
 #include <fstream>
 #include <stdexcept>

@@ -1,4 +1,4 @@
-#include "../../include/database/library.h"
+#include "database/library.h"
 
 #include <chrono>
 #include <cstdint>
@@ -11,27 +11,18 @@
 #include <crow/logging.h>
 #include <fileref.h>
 
-#include "../format_handlers/factory.h"
+#include "format_handlers/factory.h"
 
 namespace fs = std::filesystem;
 
 namespace clef::storage {
-    struct Entry {
-        std::string path;
-        bool directory {};
-        std::int64_t size {};
-        std::int64_t mtime {};
-        std::string title;
-        std::string artist;
-        std::string album;
-        std::string genre;
-    };
+    void Library::scan(const fs::path &mountPoint, std::stop_token stop) const {
+        CROW_LOG_INFO << "Library scan started on " << mountPoint;
 
-    void Library::scan(const fs::path &mountPoint, std::stop_token stop) {
-        CROW_LOG_WARNING << "Library scan started on " << mountPoint;
+        SQLite::Database scanDatabase { m_database.getFilename(), SQLite::OPEN_READWRITE, 5000 };
 
         std::unordered_map<std::string, std::pair<std::int64_t, std::int64_t>> stored;
-        SQLite::Statement select { m_database, "SELECT path, size, mtime FROM library" };
+        SQLite::Statement select { scanDatabase, "SELECT path, size, mtime FROM library" };
         while (select.executeStep())
             stored[select.getColumn(0).getString()] = { select.getColumn(1).getInt64(), select.getColumn(2).getInt64() };
 
@@ -70,8 +61,8 @@ namespace clef::storage {
             return;
         }
 
-        SQLite::Transaction transaction { m_database };
-        SQLite::Statement insert { m_database,
+        SQLite::Transaction transaction { scanDatabase };
+        SQLite::Statement insert { scanDatabase,
             "INSERT OR REPLACE INTO library (path, directory, size, mtime, title, artist, album, genre) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)" };
         for (const auto &entry : changed) {
@@ -86,7 +77,7 @@ namespace clef::storage {
             insert.exec();
             insert.reset();
         }
-        SQLite::Statement remove { m_database, "DELETE FROM library WHERE path = ?" };
+        SQLite::Statement remove { scanDatabase, "DELETE FROM library WHERE path = ?" };
         for (const auto &[path, values] : stored) {
             remove.bind(1, path);
             remove.exec();
@@ -128,5 +119,30 @@ namespace clef::storage {
                 offset += sizeof(inotify_event) + event->len;
             }
         }
+    }
+
+    json Library::search(std::string_view query) const {
+        SQLite::Statement select { m_database, R"(
+            SELECT path, title, artist, album, directory FROM library
+            WHERE (directory = 1 AND path LIKE :pattern)
+               OR (directory = 0 AND (title LIKE :pattern OR artist LIKE :pattern OR album LIKE :pattern))
+            ORDER BY directory DESC, path COLLATE NOCASE ASC, path ASC;
+        )"};
+        const auto pattern = "%" + std::string(query) + "%";
+        select.bind(":pattern", pattern);
+        json result = json::array();
+        while (select.executeStep()) {
+            const auto path = select.getColumn(0).getString();
+            const bool directory = select.getColumn(4).getInt() != 0;
+
+            json t = { { "path", path }, { "directory", directory } };
+            if (!directory) {
+                t["title"] = select.getColumn(1).getString();
+                t["artist"] = select.getColumn(2).getString();
+                t["album"] = select.getColumn(3).getString();
+            }
+            result.push_back(std::move(t));
+        }
+        return result;
     }
 }

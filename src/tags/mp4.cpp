@@ -1,11 +1,10 @@
 #include "mp4.h"
 
 #include <algorithm>
-#include <charconv>
 #include <crow/logging.h>
 
-#include "../../include/tagConstants.h"
-#include "../../include/tagMapping.h"
+#include "clefConstants.h"
+#include "tagConstants.h"
 
 namespace clef::music::mp4 {
     using namespace clef::music::tag;
@@ -142,14 +141,14 @@ namespace clef::music::mp4 {
         }
     }
 
-    std::expected<void, std::string> addMusicTag(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField) {
+    std::expected<void, std::string> addMusicTag(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct) {
         using namespace TagLib;
         using namespace TagLib::MP4;
 
-        const String atomKey{ resolvedField, String::UTF8 };
+        const String atomKey{ tagStruct.fieldType, String::UTF8 };
         const auto &map = tag->itemMap();
         Item item;
-        switch (defaultItemType(resolvedField)) {
+        switch (defaultItemType(tagStruct.fieldType)) {
         case Item::Type::StringList: {
             StringList values;
             if (const auto value = map.find(atomKey); value != map.end())
@@ -187,21 +186,21 @@ namespace clef::music::mp4 {
             break;
         }
         default:
-            return std::unexpected("Not implemented method");
+            return std::unexpected(http::messages::unsupportedTag.data());
         }
         tag->setItem(atomKey, item);
         return {};
     }
 
-    std::expected<void, std::string> editMusicTags(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField) {
+    std::expected<void, std::string> editMusicTags(TagLib::MP4::Tag *tag, const TagChangeRequest &tagStruct) {
         using namespace TagLib;
         using namespace TagLib::MP4;
 
-        const String atomKey{ resolvedField, String::UTF8 };
+        const String atomKey{ tagStruct.fieldType, String::UTF8 };
         const auto &map = tag->itemMap();
         const auto existing = map.find(atomKey);
         if (existing == map.end())
-            return std::unexpected("Field type does not exist");
+            return std::unexpected(http::messages::tagNotFound.data());
 
         const auto replacement = tagStruct.replaceWith.to8Bit(true);
         Item item;
@@ -238,20 +237,16 @@ namespace clef::music::mp4 {
             StringList values{ existing->second.toStringList() };
             const auto value = values.find(tagStruct.replaceWhat);
             if (value == values.end())
-                return std::unexpected("Specified value was not found in a file");
+                return std::unexpected(http::messages::replacementValueNotFound.data());
             *value = tagStruct.replaceWith;
             item = Item{ values };
             break;
         }
         default:
-            return std::unexpected("Editing this MP4 item type is not supported");
+            return std::unexpected(http::messages::unsupportedTag.data());
         }
 
         tag->setItem(atomKey, item);
         return {};
-    }
-
-    std::expected<std::string, std::string> resolveTag(std::string_view tag) {
-        return getTagMap()->resolve(std::string(tag), "mp4");
     }
 }

@@ -11,21 +11,21 @@ namespace clef::music::riff {
         return j;
     }
 
-    void removeMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField) {
+    void removeMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct) {
         using namespace TagLib;
-        const auto fieldId = ByteVector(resolvedField.c_str());
+        const auto fieldId = ByteVector(tagStruct.fieldType.c_str());
         tag->removeField(fieldId);
     }
 
-    void addMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField) {
+    void addMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct) {
         using namespace TagLib;
-        const auto fieldId = ByteVector(resolvedField.c_str());
+        const auto fieldId = ByteVector(tagStruct.fieldType.c_str());
         tag->setFieldText(fieldId, tagStruct.value);
     }
 
-    void editMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField) {
+    void editMusicTag(Info::Tag *tag, const TagChangeRequest &tagStruct) {
         using namespace TagLib;
-        const auto fieldId = ByteVector(resolvedField.c_str());
+        const auto fieldId = ByteVector(tagStruct.fieldType.c_str());
         tag->setFieldText(fieldId, tagStruct.replaceWith);
     }
 }

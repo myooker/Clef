@@ -2,6 +2,7 @@
 #define CLEF_FACTORY_H
 
 #include <memory>
+#include <optional>
 #include <string_view>
 
 #include "interface.h"

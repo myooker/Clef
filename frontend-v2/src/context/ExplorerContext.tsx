@@ -1,7 +1,12 @@
 import * as React from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { api } from "@/lib/api";
-import type { DirectoryTree, FileNode, SelectedFile } from "@/lib/types";
+import type {
+  DirectoryTree,
+  FileNode,
+  SearchResult,
+  SelectedFile,
+} from "@/lib/types";
 import {
   absolutePath,
   pathnameToSegments,
@@ -41,7 +46,7 @@ interface ExplorerContextValue {
   pageCount: number;
   /** Absolute index of `nodes[0]` within the full filtered list. */
   pageStart: number;
-  /** Entries after sort + search, across the whole directory. */
+  /** Entries after sort + search, across the whole directory or the matches. */
   filteredCount: number;
   setPage: (page: number) => void;
   // Navigation
@@ -67,6 +72,12 @@ interface ExplorerContextValue {
   clearSelection: () => void;
   toFullPath: (node: FileNode) => string;
   /**
+   * Navigate to the folder containing an absolute on-disk path (search hits
+   * carry one) and select the file once the directory has loaded. The mount
+   * point prefix is stripped, so "/music/a/b.flac" opens "/music/a".
+   */
+  revealFile: (absolutePath: string) => void;
+  /**
    * Absolute paths of every music file in the current directory, unfiltered and
    * across every page. Async because a paged response only carries one page —
    * it fetches the full listing when it doesn't already have it, and caches it
@@ -85,16 +96,36 @@ export function useExplorer(): ExplorerContextValue {
 
 function toSelectedFile(node: FileNode, currentPath: string): SelectedFile {
   return {
-    path: joinPath(currentPath, node.name),
+    path: node.absolutePath ?? joinPath(currentPath, node.name),
     name: node.name,
     type: node.type,
     extension: node.extension,
   };
 }
 
+// Search identifies directories explicitly. Infer file types from extensions.
+const MUSIC_EXT = new Set([
+  "mp3", "flac", "m4a", "ogg", "opus", "aac", "wma", "wav", "aif", "aiff", "alac",
+]);
+const PICTURE_EXT = new Set(["jpg", "jpeg", "png"]);
+
+function toSearchNode(result: SearchResult): FileNode {
+  const name = basename(result.path);
+  if (result.directory) {
+    return { name, type: "directory", absolutePath: result.path };
+  }
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  return {
+    name,
+    type: MUSIC_EXT.has(ext) ? "music" : PICTURE_EXT.has(ext) ? "picture" : "file",
+    absolutePath: result.path,
+  };
+}
+
 export function ExplorerProvider({ children }: { children: React.ReactNode }) {
   const { mountPoint } = useApp();
-  const { query } = useSearch();
+  const { query, results: searchResults, setQuery } = useSearch();
   const { toast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
@@ -123,10 +154,10 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
   const canGoUp = segments.length > 0;
 
   // --- Paging ---
-  // The backend has no search parameter, so a search can only be applied here.
-  // Filtering one page would only ever surface the matches that happened to
-  // land on it, so searching falls back to pulling the whole directory; paging
-  // then happens locally over the matches.
+  // A query is served by `/api/search` (see SearchContext): the matches come
+  // from the whole library, not the current directory, and the directory
+  // listing isn't fetched while searching. Paging then happens locally over
+  // the matches — the same local paging the old client-side filter used.
   const { paginate, pageSize } = usePrefs();
   const [page, setPageState] = React.useState(0);
   const trimmedQuery = query.trim().toLowerCase();
@@ -140,6 +171,9 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
   // Set when an arrow key walks off the edge of a server-paged list: the
   // neighbouring page has to arrive before there is a row to land on.
   const pendingEdge = React.useRef<"first" | "last" | null>(null);
+  // Set by revealFile(): the absolute path to select once the target folder's
+  // listing has loaded. Survives the navigation the reveal triggers.
+  const pendingReveal = React.useRef<string | null>(null);
 
   // --- Sorting ---
   // Kept as one object so toggleSort is a single pure updater. (Calling
@@ -171,7 +205,10 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
   }, [currentPath]);
 
   React.useEffect(() => {
-    if (!currentPath) return;
+    // While searching the list shows /api/search matches; fetching the
+    // directory would only feed a list that isn't on screen. Clearing the
+    // query re-runs this effect and refreshes the listing.
+    if (!currentPath || searching) return;
     const token = ++loadToken.current;
     setLoading(true);
     setError(null);
@@ -204,6 +241,7 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
       })
       .catch((err) => {
         if (controller.signal.aborted || token !== loadToken.current) return;
+        pendingReveal.current = null;
         setError(err.message ?? "Failed to load directory");
         setTree(null);
         setLoading(false);
@@ -212,7 +250,7 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
 
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPath, refreshToken, reqOffset, reqLimit, sortColumn, sortDirection]);
+  }, [currentPath, refreshToken, reqOffset, reqLimit, sortColumn, sortDirection, searching]);
 
   React.useEffect(() => {
     const edge = pendingEdge.current;
@@ -227,23 +265,36 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
     });
   }, [tree, currentPath]);
 
-  // The response is already sorted by the backend, so only the search is left
-  // to apply — and `wantAll` guarantees the full directory is in hand when it
-  // runs.
+  // After a revealFile() navigation lands, select the revealed row so the
+  // file is highlighted where the user came from. Gated on loadedPath so a
+  // stale tree from the previous directory can never match the target path.
+  React.useEffect(() => {
+    const target = pendingReveal.current;
+    if (!target || !tree || !currentPath || loadedPath !== currentPath) return;
+    pendingReveal.current = null;
+    const list = tree.content;
+    const index = list.findIndex((n) => joinPath(currentPath, n.name) === target);
+    // With server-side paging the file may sit on another page — leave the
+    // selection empty rather than guess.
+    if (index === -1) return;
+    setSelection({
+      files: [toSelectedFile(list[index], currentPath)],
+      lastIndex: index,
+    });
+  }, [tree, currentPath, loadedPath]);
+
+  // The directory response is already sorted by the backend. A query replaces
+  // the list entirely with the library-wide `/api/search` matches.
   const content = React.useMemo(() => tree?.content ?? [], [tree]);
-  const filteredNodes = React.useMemo(
-    () =>
-      searching
-        ? content.filter((n) =>
-            basename(n.name).toLowerCase().includes(trimmedQuery),
-          )
-        : content,
-    [content, searching, trimmedQuery],
+  const searchNodes = React.useMemo<FileNode[]>(
+    () => searchResults.map(toSearchNode),
+    [searchResults],
   );
+  const filteredNodes = searching ? searchNodes : content;
 
   // When the server paged for us, `tree.total` counts the whole directory and
-  // `content` is just this page. When we hold everything, the filtered length
-  // is the truth — it accounts for the search the backend can't do.
+  // `content` is just this page. When we hold everything — the full directory
+  // or the search matches — the list length is the truth.
   const filteredCount = wantAll ? filteredNodes.length : (tree?.total ?? 0);
   const pageCount = paginate
     ? Math.max(1, Math.ceil(filteredCount / pageSize))
@@ -294,9 +345,17 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
   const goInto = React.useCallback(
     (node: FileNode) => {
       if (node.type !== "directory") return;
-      navigate(segmentsToPathname([...segments, basename(node.name)]));
+      if (node.absolutePath) {
+        if (!mountPoint) return;
+        const target = relativeSegments(mountPoint, node.absolutePath);
+        // Opening the current folder won't change the URL to reset search.
+        if (target.join("/") === segments.join("/")) setQuery("");
+        else goToSegments(target);
+        return;
+      }
+      goToSegments([...segments, basename(node.name)]);
     },
-    [navigate, segments],
+    [goToSegments, mountPoint, segments, setQuery],
   );
   const goBack = React.useCallback(() => {
     if (histIdx > 0) navigate(-1);
@@ -309,6 +368,28 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
   }, [navigate, segments]);
   const refresh = React.useCallback(() => setRefreshToken((t) => t + 1), []);
 
+  const revealFile = React.useCallback(
+    (absolutePath: string) => {
+      if (!mountPoint) return;
+      // Strip the mount-point prefix and the file name; what remains is the
+      // folder to open. A file directly at the mount point opens the root.
+      const segs = relativeSegments(mountPoint, absolutePath);
+      if (segs.length === 0) return;
+      const target = segs.slice(0, -1);
+      if (target.join("/") === segments.join("/")) {
+        // Already inside the folder: navigating to the same pathname would
+        // not clear the query, so drop it instead — the listing reloads and
+        // the reveal effect selects the file with its directory index.
+        pendingReveal.current = absolutePath;
+        setQuery("");
+        return;
+      }
+      pendingReveal.current = absolutePath;
+      goToSegments(target);
+    },
+    [mountPoint, segments, goToSegments, setQuery],
+  );
+
   // Folder-wide actions ("apply to whole folder", "select all music") need
   // every entry, but a server-paged response only carries one page. Fetch the
   // full listing on demand and keep it for the directory, so a run of folder
@@ -320,8 +401,10 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
 
   const fetchAllNodes = React.useCallback(async (): Promise<FileNode[]> => {
     if (!currentPath) return [];
-    // Not paging, or searching: `content` already is the whole directory.
-    if (wantAll && loadedPath === currentPath) return content;
+    // Not paging, or holding the full directory: `content` already is the
+    // whole listing. Searching doesn't count — `content` there is whatever
+    // page was last loaded for the directory behind the search.
+    if (!searching && wantAll && loadedPath === currentPath) return content;
     if (allCache.current?.path === currentPath) return allCache.current.nodes;
     const data = await api.listDir(currentPath, undefined, {
       limit: 0,
@@ -330,7 +413,7 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
     });
     allCache.current = { path: currentPath, nodes: data.content };
     return data.content;
-  }, [currentPath, wantAll, loadedPath, content, sortColumn, sortDirection, refreshToken]);
+  }, [currentPath, wantAll, loadedPath, content, sortColumn, sortDirection, refreshToken, searching]);
 
   // --- Selection ---
   const selectedPaths = React.useMemo(
@@ -455,10 +538,8 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
   const selectAllMusic = React.useCallback(async () => {
     if (!currentPath) return;
     // Spans every page — selection is tracked by path, so it survives paging.
-    const all = await fetchAllNodes();
-    const pool = searching
-      ? all.filter((n) => basename(n.name).toLowerCase().includes(trimmedQuery))
-      : all;
+    // While searching, the matches are already the complete set.
+    const pool = searching ? searchNodes : await fetchAllNodes();
     const music = pool.filter((n) => n.type === "music");
     if (music.length === 0) return;
     // The keyboard cursor can only anchor to a row that is on screen, so it
@@ -474,7 +555,7 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
       files: music.map((n) => toSelectedFile(n, currentPath)),
       lastIndex: anchor,
     });
-  }, [fetchAllNodes, nodes, currentPath, searching, trimmedQuery]);
+  }, [fetchAllNodes, nodes, currentPath, searching, searchNodes]);
 
   const clearSelection = React.useCallback(
     () => setSelection({ files: [], lastIndex: -1 }),
@@ -482,7 +563,9 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toFullPath = React.useCallback(
-    (node: FileNode) => (currentPath ? joinPath(currentPath, node.name) : node.name),
+    (node: FileNode) =>
+      node.absolutePath ??
+      (currentPath ? joinPath(currentPath, node.name) : node.name),
     [currentPath],
   );
 
@@ -527,6 +610,7 @@ export function ExplorerProvider({ children }: { children: React.ReactNode }) {
     selectAllMusic,
     clearSelection,
     toFullPath,
+    revealFile,
     getFolderMusicPaths,
   };
 

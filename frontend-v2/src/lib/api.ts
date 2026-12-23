@@ -2,8 +2,9 @@ import type {
   AppSettings,
   DirectoryTree,
   HistoryEntry,
-  ListV2Response,
+  DirectoryListResponse,
   NodeType,
+  SearchResult,
   TagGroups,
 } from "./types";
 import { basename } from "./utils";
@@ -14,6 +15,7 @@ import type { SortColumn } from "./sort";
 // Same-origin: nginx serves the static build and proxies /api to the backend.
 // In dev, Vite proxies /api to the backend (see vite.config.ts).
 const API_BASE = "/api";
+const fileUrl = (path: string) => `${API_BASE}/files?path=${encodeURIComponent(path)}`;
 
 const unauthorizedListeners = new Set<() => void>();
 
@@ -42,9 +44,9 @@ async function jsonGet<T>(url: string, signal?: AbortSignal, notify = true): Pro
   return res.json() as Promise<T>;
 }
 
-async function jsonPost(url: string, body: unknown, notify = true, signal?: AbortSignal): Promise<Response> {
+async function sendJson(method: "POST" | "PATCH" | "DELETE", url: string, body: unknown, notify = true, signal?: AbortSignal): Promise<Response> {
   const res = await fetch(url, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     credentials: "include",
@@ -67,7 +69,7 @@ async function errorText(res: Response): Promise<string> {
 }
 
 /**
- * list-v2 spells types the same way `NodeType` does, so this is a whitelist
+ * The directory listing uses the same types as `NodeType`, so this is a whitelist
  * rather than a rename: anything unrecognised degrades to a plain file instead
  * of leaking an unhandled string into `FileIcon`/`fileTypeLabel`.
  */
@@ -78,7 +80,7 @@ const NODE_TYPE: Record<string, NodeType> = {
   file: "file",
 };
 
-function toDirectoryTree(res: ListV2Response): DirectoryTree {
+function toDirectoryTree(res: DirectoryListResponse): DirectoryTree {
   return {
     name: basename(res.path),
     type: "directory",
@@ -97,25 +99,19 @@ export const api = {
   // Login may return an empty or plain-text body. Only its status matters;
   // the browser handles Set-Cookie, and checkSession verifies the next request.
   login: (username: string, password: string, signal?: AbortSignal) =>
-    jsonPost(`${API_BASE}/auth/login`, { username, password }, false, signal),
+    sendJson("POST", `${API_BASE}/auth/login`, { username, password }, false, signal),
 
   checkSession: (signal?: AbortSignal) =>
     jsonGet<AppSettings>(`${API_BASE}/settings`, signal, false),
 
-  getSettings: (signal?: AbortSignal) =>
-    jsonGet<AppSettings>(`${API_BASE}/settings`, signal),
-
-  getMountPoint: (signal?: AbortSignal) =>
-    jsonGet<{ path: string }>(`${API_BASE}/getmntpoint`, signal),
-
-  heartbeat: async (signal?: AbortSignal): Promise<boolean> => {
-    const res = await fetch(`${API_BASE}/heartbeat`, { signal, credentials: "include", cache: "no-store" });
+  checkHealth: async (signal?: AbortSignal): Promise<boolean> => {
+    const res = await fetch(`${API_BASE}/health`, { signal, credentials: "include", cache: "no-store" });
     notifyUnauthorized(res.status);
     return res.ok;
   },
 
   /**
-   * List one directory via `/api/list-v2`.
+   * List one directory via `/api/list`.
    *
    * The backend owns the ordering: it sorts with a *total* order, so the same
    * request always yields the same sequence and a page boundary can't drop or
@@ -136,14 +132,21 @@ export const api = {
     params.set("limit", String(Math.max(0, Math.trunc(opts.limit ?? 0))));
     if (opts.sort) params.set("sort", opts.sort);
     if (opts.asc !== undefined) params.set("asc", String(opts.asc));
-    return jsonGet<ListV2Response>(
-      `${API_BASE}/list-v2?${params}`,
+    return jsonGet<DirectoryListResponse>(
+      `${API_BASE}/list?${params}`,
       signal,
     ).then(toDirectoryTree);
   },
 
+  /** Search directory paths and file tags across the library, directories first. */
+  search: (q: string, signal?: AbortSignal) =>
+    jsonGet<SearchResult[]>(
+      `${API_BASE}/search?${new URLSearchParams({ q })}`,
+      signal,
+    ),
+
   getTags: (path: string, signal?: AbortSignal) =>
-    jsonGet<unknown>(`${API_BASE}/tag?path=${encodeURIComponent(path)}`, signal)
+    jsonGet<unknown>(fileUrl(path), signal)
       .then((data): TagGroups => normalizeTagGroups(data, path)),
 
   /**
@@ -151,11 +154,11 @@ export const api = {
    * served a bare `string[]` of names; `buildTagIndex` accepts both.
    */
   getTagRegistry: (signal?: AbortSignal) =>
-    jsonGet<TagAliasMap | string[]>(`${API_BASE}/tag-registry`, signal),
+    jsonGet<TagAliasMap | string[]>(`${API_BASE}/tagMap`, signal),
 
   getHistory: (identifier: string, signal?: AbortSignal) =>
     jsonGet<HistoryEntry[]>(
-      `${API_BASE}/gethistory?identifier=${encodeURIComponent(identifier)}`,
+      `${API_BASE}/history?identifier=${encodeURIComponent(identifier)}`,
       signal,
     ),
 
@@ -165,21 +168,21 @@ export const api = {
     replaceWhat: string;
     replaceWith: string;
     format?: string;
-  }) => jsonPost(`${API_BASE}/edittag`, payload),
+  }) => sendJson("PATCH", `${API_BASE}/tags`, payload),
 
-  addField: (payload: { path: string; fieldType: string; value: string; format?: string }) =>
-    jsonPost(`${API_BASE}/addfieldtag`, payload),
+  addField: (payload: { path: string; tagType: string; value: string; format?: string }) =>
+    sendJson("POST", `${API_BASE}/tags`, payload),
 
-  removeField: (payload: { path: string; fieldType: string; value: string; format?: string }) =>
-    jsonPost(`${API_BASE}/removefieldtag`, payload),
+  removeField: (payload: { path: string; tagType: string; value: string; format?: string }) =>
+    sendJson("DELETE", `${API_BASE}/tags`, payload),
 
   mkdir: (payload: { path: string; name: string }) =>
-    jsonPost(`${API_BASE}/mkdir`, payload),
+    sendJson("POST", `${API_BASE}/directories`, payload),
 
   rename: (payload: { path: string; newName: string }) =>
-    jsonPost(`${API_BASE}/rename`, payload),
+    sendJson("PATCH", `${API_BASE}/rename`, payload),
 
-  undo: (entry: HistoryEntry) => jsonPost(`${API_BASE}/undo`, entry),
+  undo: (entry: HistoryEntry) => sendJson("POST", `${API_BASE}/undo`, entry),
 
   /** Upload a single file into `dirPath` via multipart form data. */
   store: (dirPath: string, file: File, onProgress?: (pct: number) => void) =>
@@ -204,12 +207,30 @@ export const api = {
       xhr.send(form);
     }),
 
-  /**
-   * Placeholder cover-art endpoint. The backend implementation is a work in
-   * progress; the UI falls back to a placeholder when this 404s/500s.
-   */
+  setAlbumCover: async (path: string, file: File) => {
+    const res = await fetch(`${API_BASE}/cover?path=${encodeURIComponent(path)}`, {
+      method: "PUT",
+      credentials: "include",
+      headers: { "Content-Type": file.type },
+      body: file,
+    });
+    notifyUnauthorized(res.status);
+    if (!res.ok) throw new ApiError(await errorText(res), res.status);
+  },
+
+  removeAlbumCover: async (path: string) => {
+    const res = await fetch(`${API_BASE}/cover?path=${encodeURIComponent(path)}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+    notifyUnauthorized(res.status);
+    if (!res.ok) throw new ApiError(await errorText(res), res.status);
+  },
+
   albumCoverUrl: (path: string) =>
-    `${API_BASE}/getalbumcover?path=${encodeURIComponent(path)}`,
+    `${API_BASE}/cover?path=${encodeURIComponent(path)}`,
+
+  fileUrl,
 };
 
 export { ApiError };

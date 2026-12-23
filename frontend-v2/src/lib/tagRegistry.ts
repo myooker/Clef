@@ -5,7 +5,7 @@ import type { TagMap } from "./types";
  *
  * The backend reads and writes **raw** container tag names — `TPE2` on an mp3,
  * `aART` on an m4a, `ALBUMARTIST` on a flac, `TXXX:Artists` for a user-defined
- * frame. `GET /api/tag-registry` hands out the translation table:
+ * frame. `GET /api/tagMap` hands out the translation table:
  *
  * ```json
  * { "Album Artist": ["ALBUM ARTIST", "WM/AlbumArtist", "TPE2", "aART", "ALBUMARTIST"] }
@@ -22,7 +22,7 @@ import type { TagMap } from "./types";
  * matches renames fields the table never claimed.
  */
 
-/** The `/api/tag-registry` payload: display name → raw spellings. */
+/** The `/api/tagMap` payload: display name → raw spellings. */
 export type TagAliasMap = Record<string, string[]>;
 
 export interface TagIndex {
@@ -83,7 +83,7 @@ function collectAliases(value: unknown, out: string[] = []): string[] {
 }
 
 /**
- * Build the lookup index. Tolerant of what `/api/tag-registry` returns: the
+ * Build the lookup index. Tolerant of what `/api/tagMap` returns: the
  * name→aliases object, or the bare `string[]` of names older builds served
  * (which yields names with no aliases — display falls back to raw).
  */

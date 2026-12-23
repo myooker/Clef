@@ -1,4 +1,3 @@
-import { useApp } from "@/context/AppContext";
 import { SearchProvider } from "@/context/SearchContext";
 import { ExplorerProvider } from "@/context/ExplorerContext";
 import { HistoryProvider } from "@/context/HistoryContext";
@@ -10,8 +9,6 @@ import { GlobalKeyboard } from "@/components/layout/GlobalKeyboard";
 import { UploadZone } from "@/components/explorer/UploadZone";
 
 export default function App() {
-  const { ready } = useApp();
-
   return (
     <SearchProvider>
       <ExplorerProvider>
@@ -21,7 +18,7 @@ export default function App() {
             <Header />
             <main className="flex min-h-0 flex-1">
               <UploadZone>
-                <FileExplorer connecting={!ready} />
+                <FileExplorer />
               </UploadZone>
               <HistoryPanel />
               <TagPanel />

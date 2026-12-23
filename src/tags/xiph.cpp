@@ -3,9 +3,10 @@
 #include <cstddef>
 
 #include <crow/logging.h>
-#include "../../include/tagConstants.h"
-#include "../../include/tagMapping.h"
-#include "../../include/utils.h"
+#include "clefConstants.h"
+#include "tagConstants.h"
+#include "tagMapping.h"
+#include "utils.h"
 
 namespace clef::music::xiph {
 
@@ -42,7 +43,7 @@ namespace clef::music::xiph {
             } else {
                 CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.fieldType
                 << " was not found in " << tagStruct.filePath;
-                return std::unexpected("Error");
+                return std::unexpected(http::messages::tagNotFound.data());
             }
         }
 
@@ -52,7 +53,7 @@ namespace clef::music::xiph {
         } else {
             CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.value.toCString(true) << " was not found in file "
                 << tagStruct.filePath;
-            return std::unexpected("Specified value was not found!");
+            return std::unexpected(http::messages::tagValueNotFound.data());
         }
 
         // Remove all values (fields) of a specified key (denormFieldType)
@@ -82,8 +83,8 @@ namespace clef::music::xiph {
     }
 
 
-    void addMusicTag(TagLib::Ogg::XiphComment *tag, const TagChangeRequest &tagStruct, const std::string &resolvedField) {
-        tag->addField(resolvedField, tagStruct.value, false);
+    void addMusicTag(TagLib::Ogg::XiphComment *tag, const TagChangeRequest &tagStruct) {
+        tag->addField(tagStruct.fieldType, tagStruct.value, false);
     }
 
     std::expected<void, std::string> editMusicTags(TagLib::Ogg::XiphComment *tag, const TagChangeRequest &tagStruct) {
@@ -96,7 +97,7 @@ namespace clef::music::xiph {
             values = filedType_it->second; // Get an array of old values inside music file
         } else {
             CROW_LOG_ERROR << "(" << __func__ << ") " << tagStruct.fieldType << " was not found in " << tagStruct.filePath;
-            return std::unexpected("Field type does not exist");
+            return std::unexpected(http::messages::tagNotFound.data());
         }
 
         if (const auto v_it = values.find(tagStruct.replaceWhat); v_it != values.end()) {
@@ -104,7 +105,7 @@ namespace clef::music::xiph {
         } else {
             CROW_LOG_ERROR << __PRETTY_FUNCTION__ << ": " << tagStruct.replaceWhat.toCString(true) << " was not found in file "
                 << tagStruct.filePath;
-            return std::unexpected("Specified value was not found in a file. Check logs");
+            return std::unexpected(http::messages::replacementValueNotFound.data());
         }
 
         // After filling up StringList newValues, we need to clear current tags inside a file
@@ -116,9 +117,5 @@ namespace clef::music::xiph {
         }
 
         return {};
-    }
-
-    std::expected<std::string, std::string> resolveTag(std::string_view tag) {
-        return tag::getTagMap()->resolve(std::string(tag), "vorbis");
     }
 }

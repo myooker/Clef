@@ -155,9 +155,8 @@ See `README.md` for more.
 
 ## 6. Notes / gotchas
 
-- **`/api/getalbumcover`** is still a placeholder on the backend; the UI shows a
-  "No cover art" fallback until you implement it. The cover right-click / drag &
-  drop actions are UI-only stubs for now.
+- Album art loads via **`GET /api/cover?path=…`**. The UI shows a
+  "No cover art" fallback if the image fails to load.
 - **Clef_ID mode**: `docker-compose.yml` sets `RTE_USERTEID=TRUE`, so history is
   keyed by Clef_ID — the frontend reads this from `GET /api/settings` and adapts
   automatically.

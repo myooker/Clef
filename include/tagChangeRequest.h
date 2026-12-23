@@ -2,6 +2,8 @@
 #define CLEF_TAGCHANGEREQUEST_H
 
 #include <string>
+
+#include <crow/common.h>
 #include <tstring.h>
 
 #include "clefConstants.h"
@@ -15,18 +17,20 @@ namespace clef {
         TagLib::String replaceWith { "none", TagLib::String::UTF8 };
         TagLib::String value       { "none", TagLib::String::UTF8 };
 
-        /**
-         * @brief This function validates whenever TagModification struct is valid.
-         *
-         * If one of TagModification members is not valid (equal to "__json_missing_value"), then a struct is not valid.
-         *
-         * @return True if a struct doesn't have "__json_missing_value" members, otherwise false.
-         */
-        [[nodiscard]] bool isValid() const {
-            if (const std::string &x { jsonMissingValue.data() };
-                filePath == x || fieldType == x || replaceWhat == x || replaceWith == x || value == x)
+        [[nodiscard]] bool isValid(crow::HTTPMethod method) const {
+            using HttpMethod = crow::HTTPMethod;
+            if (filePath == jsonMissingValue || fieldType == jsonMissingValue || formatType == jsonMissingValue)
                 return false;
-            return true;
+
+            switch (method) {
+            case HttpMethod::POST:
+            case HttpMethod::DELETE:
+                return value != jsonMissingValue.data();
+            case HttpMethod::PATCH:
+                return replaceWhat != jsonMissingValue.data() && replaceWith != jsonMissingValue.data();
+            default:
+                return false;
+            }
         }
     };
 }

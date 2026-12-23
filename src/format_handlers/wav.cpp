@@ -1,8 +1,8 @@
 #include "wav.h"
 #include <wavfile.h>
-#include "../tags/id3v2.h"
-#include "../tags/riff.h"
-#include "../../include/tagMapping.h"
+#include "tags/id3v2.h"
+#include "tags/riff.h"
+#include "tagMapping.h"
 
 using namespace clef::music::handler;
 using namespace clef::music::tag;
@@ -56,117 +56,82 @@ std::expected<json, std::string> Wav::listMusicTags(const std::string &filePath)
     return j;
 }
 
-crow::response Wav::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wav::removeMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::RIFF::WAV::File file { tagStruct.filePath.c_str() };
 
     if (!file.isValid()) {
-        return crow::response { 500, "File is not valid" };
+        return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
     }
 
     if (tagStruct.formatType == "id3v2") {
         auto *tag = file.ID3v2Tag();
         id3v2::removeMusicTag(tag, tagStruct);
     } else if (tagStruct.formatType == "riff") {
-        auto resolvedTag = getTagMap()->resolve(tagStruct.fieldType, "riff");
-        if (!resolvedTag.has_value()) {
-            CROW_LOG_ERROR << __PRETTY_FUNCTION__ << " couldn't resolve " << tagStruct.fieldType
-                           << " in " << tagStruct.filePath;
-            return crow::response { 500, "Failed to resolve tag" };
-        }
-        riff::removeMusicTag(file.InfoTag(), tagStruct, resolvedTag.value());
+        riff::removeMusicTag(file.InfoTag(), tagStruct);
     } else {
-        return crow::response { 400 };
+        return crow::response { 422, clef::http::messages::unsupportedTag.data() };
     }
 
     if (clefId) id3v2::ensureClefId(file.ID3v2Tag(), clefId);
 
     if (!file.save()) {
         CROW_LOG_ERROR << __PRETTY_FUNCTION__ << " " << tagStruct.filePath << " failed to save!";
-        return crow::response { 500, "Failed to save file" };
+        return crow::response { 500, clef::http::messages::saveFailed.data() };
     }
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << " " << tagStruct.filePath << " is saved!";
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response Wav::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wav::addMusicTag(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::RIFF::WAV::File file { tagStruct.filePath.c_str() };
 
     if (!file.isValid()) {
-        return crow::response { 500, "File is not valid" };
+        return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
     }
 
     if (tagStruct.formatType == "id3v2") {
-        auto resolvedTag = getTagMap()->resolve(tagStruct.fieldType, "id3v2");
-        if (!resolvedTag.has_value()) {
-            CROW_LOG_ERROR << __PRETTY_FUNCTION__ << " couldn't resolve " << tagStruct.fieldType
-                           << " in " << tagStruct.filePath;
-            return crow::response { 500, "Failed to resolve tag" };
-        }
         auto *tag = file.ID3v2Tag();
-        id3v2::addMusicTag(tag, tagStruct, resolvedTag.value());
+        id3v2::addMusicTag(tag, tagStruct);
     } else if (tagStruct.formatType == "riff") {
-        auto resolvedTag = getTagMap()->resolve(tagStruct.fieldType, "riff");
-        if (!resolvedTag.has_value()) {
-            CROW_LOG_ERROR << __PRETTY_FUNCTION__ << " couldn't resolve " << tagStruct.fieldType
-                           << " in " << tagStruct.filePath;
-            return crow::response { 500, "Failed to resolve tag" };
-        }
-        riff::addMusicTag(file.InfoTag(), tagStruct, resolvedTag.value());
+        riff::addMusicTag(file.InfoTag(), tagStruct);
     } else {
-        return crow::response { 400 };
+        return crow::response { 422, clef::http::messages::unsupportedTag.data() };
     }
 
     if (clefId) id3v2::ensureClefId(file.ID3v2Tag(), clefId);
 
     if (!file.save()) {
         CROW_LOG_ERROR << __PRETTY_FUNCTION__ << " " << tagStruct.filePath << " failed to save!";
-        return crow::response { 500, "Failed to save file" };
+        return crow::response { 500, clef::http::messages::saveFailed.data() };
     }
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << " " << tagStruct.filePath << " is saved!";
-    return crow::response { 200 };
+    return {};
 }
 
-crow::response Wav::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
+std::optional<crow::response> Wav::editMusicTags(TagChangeRequest &tagStruct, std::string *clefId) {
     using namespace clef::music;
     TagLib::RIFF::WAV::File file { tagStruct.filePath.c_str() };
 
     if (!file.isValid()) {
-        return crow::response { 500, "File is not valid" };
+        return crow::response { 422, clef::http::messages::invalidAudioFile.data() };
     }
 
     if (tagStruct.formatType == "id3v2") {
         auto *tag = file.ID3v2Tag();
         id3v2::editMusicTags(tag, tagStruct);
     } else if (tagStruct.formatType == "riff") {
-        auto resolvedTag = getTagMap()->resolve(tagStruct.fieldType, "riff");
-        if (!resolvedTag.has_value()) {
-            CROW_LOG_ERROR << __PRETTY_FUNCTION__ << " couldn't resolve " << tagStruct.fieldType
-                           << " in " << tagStruct.filePath;
-            return crow::response { 500, "Failed to resolve tag" };
-        }
-        riff::editMusicTag(file.InfoTag(), tagStruct, resolvedTag.value());
+        riff::editMusicTag(file.InfoTag(), tagStruct);
     } else {
-        return crow::response { 400 };
+        return crow::response { 422, clef::http::messages::unsupportedTag.data() };
     }
 
     if (clefId) id3v2::ensureClefId(file.ID3v2Tag(), clefId);
-
     if (!file.save()) {
         CROW_LOG_ERROR << __PRETTY_FUNCTION__ << " " << tagStruct.filePath << " failed to save!";
-        return crow::response { 500, "Failed to save file" };
+        return crow::response { 500, clef::http::messages::saveFailed.data() };
     }
     CROW_LOG_INFO << __PRETTY_FUNCTION__ << " " << tagStruct.filePath << " is saved!";
-    return crow::response { 200 };
+    return {};
 }
-
-std::expected<std::string, std::string> Wav::resolveTag(const std::string_view tag, const std::string_view formatType) {
-    if (formatType != "id3v2" && formatType != "riff") {
-        return std::unexpected("Unsupported WAV tag format");
-    }
-
-    return getTagMap()->resolve(std::string(tag), std::string(formatType));
-}
-
-

@@ -10,10 +10,10 @@ namespace clef::storage {
     class Users {
     private:
         static constexpr std::string_view m_tableName { "users" };
-        SQLite::Database &m_database;
+        SQLite::Database m_database;
     public:
-        explicit Users(SQLite::Database &database)
-            : m_database(database) {
+        Users(const std::filesystem::path &path)
+            : m_database(path, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE, 5000) {
             m_database.exec(R"(
                 CREATE TABLE IF NOT EXISTS users (
                     id           INTEGER  PRIMARY KEY,

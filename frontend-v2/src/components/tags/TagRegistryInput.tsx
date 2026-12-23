@@ -5,7 +5,7 @@ import { suggest } from "@/lib/tagRegistry";
 import { cn } from "@/lib/utils";
 
 /**
- * Text input that suggests tag names from GET /api/tag-registry as the user
+ * Text input that suggests tag names from GET /api/tagMap as the user
  * types. Suggestions are the registry's display names; typing a raw spelling
  * ("TPE2") finds its field too, and the raw name is shown next to the match.
  *

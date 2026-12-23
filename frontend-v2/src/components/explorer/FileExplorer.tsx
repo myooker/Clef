@@ -1,5 +1,5 @@
 import * as React from "react";
-import { FolderPlus, Pencil, Loader2 } from "lucide-react";
+import { FolderPlus, FolderOpen, Pencil } from "lucide-react";
 import { NavToolbar } from "./NavToolbar";
 import { FileList } from "./FileList";
 import {
@@ -15,8 +15,9 @@ import { useFileActions } from "@/hooks/useFileActions";
 import { basename } from "@/lib/utils";
 import type { FileNode } from "@/lib/types";
 
-export function FileExplorer({ connecting }: { connecting: boolean }) {
-  const { nodes, selectIndex, clearSelection, goBack, goForward } = useExplorer();
+export function FileExplorer() {
+  const { nodes, selectIndex, clearSelection, goBack, goForward, revealFile } =
+    useExplorer();
   const { newFolder, rename } = useFileActions();
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [ctxNode, setCtxNode] = React.useState<FileNode | null>(null);
@@ -58,6 +59,10 @@ export function FileExplorer({ connecting }: { connecting: boolean }) {
     }
   };
 
+  // Only search hits carry an absolute on-disk path; directory rows are
+  // already shown inside their own folder, so there is nothing to reveal.
+  const ctxPath = ctxNode?.absolutePath;
+
   // Left-clicking the empty area below the rows clears the selection.
   const handleBackgroundClick = (e: React.MouseEvent) => {
     if (!(e.target as HTMLElement).closest("[data-index]")) clearSelection();
@@ -90,6 +95,12 @@ export function FileExplorer({ connecting }: { connecting: boolean }) {
               <ContextMenuSeparator />
             </>
           )}
+          {ctxPath && (
+            <ContextMenuItem onSelect={() => revealFile(ctxPath)}>
+              <FolderOpen />
+              Open Containing Folder
+            </ContextMenuItem>
+          )}
           <ContextMenuItem onSelect={() => void newFolder()}>
             <FolderPlus />
             New Folder
@@ -102,13 +113,6 @@ export function FileExplorer({ connecting }: { connecting: boolean }) {
           )}
         </ContextMenuContent>
       </ContextMenu>
-
-      {connecting && (
-        <div className="absolute inset-0 top-11 z-10 flex flex-col items-center justify-center gap-3 bg-background/80 backdrop-blur-sm">
-          <Loader2 className="size-8 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Waiting for the backend…</p>
-        </div>
-      )}
     </div>
   );
 }
