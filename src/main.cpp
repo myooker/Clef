@@ -16,6 +16,7 @@
 #include <crow/middlewares/cors.h>
 //#include <crow/middlewares/cookie_parser.h>
 #include <nlohmann/json.hpp>
+#include <sodium.h>
 
 //#include "authentication/authMiddleware.h"
 #include "clef.h"
@@ -33,6 +34,11 @@ namespace fs = std::filesystem;
 int main (int argc, char **argv) {
     using namespace clef::music;
     using namespace clef::music::handler;
+
+    if (sodium_init() < 0) {
+        CROW_LOG_ERROR << "Failed to initialize libsodium";
+        return EXIT_FAILURE;
+    }
 
     std::unique_ptr<clef::Application> application;
     int debugLevel {};

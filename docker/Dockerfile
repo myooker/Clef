@@ -12,6 +12,7 @@ RUN apk add --no-cache \
     tar \
     nlohmann-json \
     asio-dev \
+    libsodium-dev \
     zlib
 
 # CLI11
@@ -55,6 +56,7 @@ RUN apk add --no-cache \
     nginx \
     inotify-tools \
     curl \
+    libsodium \
     libstdc++
 
 COPY --from=build /usr/local /usr/local

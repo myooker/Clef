@@ -7,6 +7,7 @@ find_package(PkgConfig REQUIRED)
 find_package(nlohmann_json REQUIRED)
 find_package(ZLIB REQUIRED)
 pkg_check_modules(TAGLIB REQUIRED taglib>=2.0)
+pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium>=1.0.15)
 
 include(FetchContent)
 FetchContent_Declare(
@@ -74,6 +75,7 @@ target_include_directories(Clef PRIVATE
 
 target_link_libraries(Clef PRIVATE
     ${TAGLIB_LIBRARIES}
+    PkgConfig::SODIUM
     nlohmann_json::nlohmann_json
     SQLiteCpp
     sqlite3
