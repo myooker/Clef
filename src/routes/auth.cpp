@@ -1,8 +1,8 @@
 #include <crow/app.h>
 #include <crow/routing.h>
 
+#include "authentication/authConstants.h"
 #include "clef.h"
-#include "utils.h"
 
 namespace clef::routes {
     using namespace nlohmann;
@@ -15,11 +15,13 @@ namespace clef::routes {
             std::string password { reqbody.value("password", clef::jsonMissingValue.data()) };
 
             auto sessionToken = application.userLogin(username, password);
-            CROW_LOG_WARNING << utils::getFunctionName() << "sessionToken: " << sessionToken;
+            if (!sessionToken) {
+                return crow::response { 401, "Wrong username or password." };
+            }
             res.set_header(
               "Set-Cookie",
-              "clef_session="+ sessionToken +
-              "; HttpOnly; SameSite=Lax; Path=/"
+              "clef_session="+*sessionToken+
+              "; HttpOnly; SameSite=Lax; Path=/; Max-Age="+std::to_string(storage::sessionttl.count())
             );
             res.set_header("Cache-Control", "no-cache");
 

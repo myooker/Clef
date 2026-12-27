@@ -1,8 +1,44 @@
 #include "database/users.h"
 
 #include <crow/logging.h>
+#include <sodium/crypto_pwhash.h>
+
+#include "utils.h"
 
 namespace clef::storage {
+    void Users::createAdminUser() const {
+        const std::string password { utils::generateId(32) };
+        if (createUser("clef", password))
+            CROW_LOG_WARNING << "No users found. A default administrator account has been created.\n"
+                             << "Username: clef\n"
+                             << "Password: " << password << '\n'
+                             << "Save these credentials securely. They will only be displayed once.";
+    }
+
+    std::string Users::hashPassword(std::string_view password) const {
+        char hash[crypto_pwhash_STRBYTES];
+        if (crypto_pwhash_str(
+            hash,
+            password.data(),
+            password.size(),
+            crypto_pwhash_OPSLIMIT_INTERACTIVE, crypto_pwhash_MEMLIMIT_INTERACTIVE
+        ) != 0) {
+            throw std::runtime_error("Password hashing has failed");
+        }
+        return std::string(hash);
+    }
+
+    bool Users::compareHash(std::string_view hash, std::string_view password) const {
+        if (crypto_pwhash_str_verify(
+            hash.data(),
+            password.data(),
+            password.size()
+        ) != 0) {
+            return false;
+        }
+        return true;
+    }
+
     std::optional<bool> Users::createUser(std::string_view username, std::string_view password) const {
         if (isUsernameTaken(username)) {
             return {};
@@ -13,7 +49,7 @@ namespace clef::storage {
         )");
         int i{};
         createUser.bind(++i, username.data());
-        createUser.bind(++i, password.data());
+        createUser.bind(++i, hashPassword(password));
         createUser.exec();
         return true;
     }
@@ -68,7 +104,8 @@ namespace clef::storage {
         int i{};
         findUser.bind(++i, username.data());
         if (findUser.executeStep()) {
-            return findUser.getColumn(0).getString() == password.data();
+            const std::string hash = findUser.getColumn(0).getString();
+            return compareHash(hash, password);
         }
         return false;
     }

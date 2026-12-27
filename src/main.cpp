@@ -14,11 +14,11 @@
 #include <CLI/CLI.hpp>
 #include <crow/compression.h>
 #include <crow/middlewares/cors.h>
-//#include <crow/middlewares/cookie_parser.h>
+#include <crow/middlewares/cookie_parser.h>
 #include <nlohmann/json.hpp>
 #include <sodium.h>
 
-//#include "authentication/authMiddleware.h"
+#include "authentication/authMiddleware.h"
 #include "clef.h"
 #include "clefConstants.h"
 #include "database/library.h"
@@ -27,7 +27,7 @@
 #include "format_handlers/factory.h"
 #include "routes/routes.h"
 
-using HttpApp = crow::App<crow::CORSHandler>; //crow::App<crow::CORSHandler, crow::CookieParser, clef::AuthMiddleware>
+using HttpApp = crow::App<crow::CORSHandler, crow::CookieParser, clef::AuthMiddleware>;
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 
@@ -97,7 +97,7 @@ int main (int argc, char **argv) {
     }
 
     HttpApp app;
-    //app.get_middleware<clef::AuthMiddleware>().setSessionStore(application->getSessionStore());
+    app.get_middleware<clef::AuthMiddleware>().setSessionStore(application->getSessionStore());
     crow::Blueprint api { "api" };
     crow::Blueprint auth { "auth" };
 
@@ -130,7 +130,7 @@ int main (int argc, char **argv) {
     clef::routes::undo(api, *application);
 
     app.loglevel(logLevel);
-    //app.register_blueprint(auth);
+    app.register_blueprint(auth);
     app.register_blueprint(api);
     app.use_compression(crow::compression::GZIP);
     app.port(application->getPort()).multithreaded().run();

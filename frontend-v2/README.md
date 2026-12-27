@@ -30,7 +30,7 @@ npm run dev
 
 Then open the printed URL (default http://localhost:5173).
 
-The dev server proxies `/api/*` to the backend. It defaults to
+The dev server proxies `/api/*` and `/auth/*` to the backend. It defaults to
 `http://localhost:18080` (the backend's default port). Point it elsewhere with:
 
 ```bash
@@ -47,10 +47,12 @@ The UI uses the backend's in-memory, cookie-based sessions:
 - On load, `GET /api/settings` checks the session before mounting the editor.
   It must return **401** for a missing, expired, or unknown session and its normal
   JSON settings for an authenticated request.
-- The sign-in form sends `POST /api/auth/login` with JSON
+- The sign-in form sends `POST /auth/login` with JSON
   `{ "username": "…", "password": "…" }`. Return **401** for invalid credentials.
   On success return **200** or **204** and a `Set-Cookie` header. An empty or
   plain-text login body is supported; no token is read from the body.
+- Public registration is disabled. When the users table is empty, the backend
+  creates the `clef` account and prints its generated password in the startup log.
 - After login, the UI checks `/api/settings` again to confirm that the cookie
   works. A successful login response alone does not open the editor.
 - All API fetches include credentials. An API **401**, including from uploads
@@ -61,10 +63,8 @@ The UI uses the backend's in-memory, cookie-based sessions:
 
 Example cookie: `clef_session=<token>; HttpOnly; SameSite=Lax; Path=/; Secure`.
 Use HTTPS with `Secure`; for plain HTTP development omit that flag. With the
-existing Vite/nginx proxy, the browser sees same-origin API requests. Keep login
-public and protect `/api/settings` and the library API with the middleware.
-While the draft middleware allows anonymous settings requests, the frontend
-will interpret their successful response as an active session and skip login.
+existing Vite/nginx proxy, the browser sees same-origin API requests. Only
+`POST /auth/login` is exempt from session validation.
 After a backend restart, reject the stale cookie with **401**.
 
 ## Build for production
@@ -75,8 +75,7 @@ npm run preview    # serve the built dist/ locally to sanity-check
 ```
 
 `npm run build` produces a plain static bundle in `dist/`, served the same way
-as the old `frontend/` (nginx serving files + proxying `/api`). The app calls
-`/api` **same-origin**, so no configuration is needed in production.
+as the old `frontend/` (nginx serving files and proxying `/api` and `/auth`).
 
 ### nginx note (deep links)
 
@@ -89,6 +88,10 @@ location / {
     root /app/frontend-v2/dist;   # wherever you deploy dist/
     index index.html;
     try_files $uri $uri/ /index.html;   # <-- SPA fallback (new)
+}
+
+location /auth/ {
+    proxy_pass http://127.0.0.1:18080;
 }
 
 location /api/ {

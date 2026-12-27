@@ -6,11 +6,16 @@
 #include <optional>
 #include <string_view>
 
+#include "utils.h"
+
 namespace clef::storage {
     class Users {
     private:
         static constexpr std::string_view m_tableName { "users" };
         SQLite::Database &m_database;
+        void createAdminUser() const;
+        [[nodiscard]] std::string hashPassword(std::string_view password) const;
+        [[nodiscard]] bool compareHash(std::string_view hash, std::string_view password) const;
     public:
         explicit Users(SQLite::Database &database)
             : m_database(database) {
@@ -21,14 +26,17 @@ namespace clef::storage {
                     password     TEXT     NOT NULL
                 )
             )");
+            if (m_database.execAndGet("SELECT COUNT(*) FROM users;").getInt() <= 0) {
+                createAdminUser();
+            }
         }
 
-        std::optional<bool> createUser(std::string_view username, std::string_view password) const;
-        std::uint32_t getUserId(std::string_view username) const;
-        std::optional<bool> deleteUser(std::uint32_t id) const;
-        std::optional<bool> deleteUser(std::string_view username) const;
-        bool isUsernameTaken(std::string_view username) const;
-        bool validatePassword(std::string_view username, std::string_view password) const;
+        [[nodiscard]] std::optional<bool> createUser(std::string_view username, std::string_view password) const;
+        [[nodiscard]] std::uint32_t getUserId(std::string_view username) const;
+        [[nodiscard]] std::optional<bool> deleteUser(std::uint32_t id) const;
+        [[nodiscard]] std::optional<bool> deleteUser(std::string_view username) const;
+        [[nodiscard]] bool isUsernameTaken(std::string_view username) const;
+        [[nodiscard]] bool validatePassword(std::string_view username, std::string_view password) const;
         //std::optional<bool> updateUser() const;
     };
 }

@@ -12,8 +12,7 @@ import { normalizeTagGroups } from "./tagGroups";
 import type { TagAliasMap } from "./tagRegistry";
 import type { SortColumn } from "./sort";
 
-// Same-origin: nginx serves the static build and proxies /api to the backend.
-// In dev, Vite proxies /api to the backend (see vite.config.ts).
+// Vite and nginx proxy both /api and /auth to the same backend.
 const API_BASE = "/api";
 const fileUrl = (path: string) => `${API_BASE}/files?path=${encodeURIComponent(path)}`;
 
@@ -99,7 +98,7 @@ export const api = {
   // Login may return an empty or plain-text body. Only its status matters;
   // the browser handles Set-Cookie, and checkSession verifies the next request.
   login: (username: string, password: string, signal?: AbortSignal) =>
-    sendJson("POST", `${API_BASE}/auth/login`, { username, password }, false, signal),
+    sendJson("POST", "/auth/login", { username, password }, false, signal),
 
   checkSession: (signal?: AbortSignal) =>
     jsonGet<AppSettings>(`${API_BASE}/settings`, signal, false),

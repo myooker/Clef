@@ -16,8 +16,7 @@ namespace clef {
 
         template<typename AllContext>
         void before_handle(crow::request &req, crow::response &res, context &ctx, AllContext &allCtx) {
-            if (req.method == crow::HTTPMethod::POST ||
-               (req.url == "/api/auth/signup" || req.url == "/api/auth/login"))
+            if (req.method == crow::HTTPMethod::POST && req.url == "/auth/login")
                 return;
 
             auto& cookies = allCtx.template get<crow::CookieParser>();

@@ -5,6 +5,7 @@
 #include <crow/http_response.h>
 #include <filesystem>
 #include <random>
+#include <sodium/randombytes.h>
 
 namespace clef::utils {
     template<typename T>
@@ -115,14 +116,11 @@ namespace clef::utils {
     std::string generateId(const std::size_t t) {
         static constexpr std::string_view ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
-        static std::mt19937 rng(std::random_device{}());
-        static std::uniform_int_distribution<std::size_t> distribution(0, ALPHABET.size() - 1);
-
         std::string id;
         id.reserve(t);
 
         for (std::size_t i = 0; i < t; i++) {
-            id.push_back(ALPHABET[distribution(rng)]);
+            id.push_back(ALPHABET[randombytes_uniform(ALPHABET.size())]);
         }
 
         return id;

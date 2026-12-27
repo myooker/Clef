@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { api, ApiError, onUnauthorized } from "@/lib/api";
 import type { AppSettings } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,7 @@ export function AuthGate({ children }: { children: (settings: AppSettings) => Re
               <Button className="w-full" onClick={() => { setState("checking"); setAttempt((n) => n + 1); }}>Try again</Button>
             </div>
           ) : (
-            <LoginForm message={message} onSignedIn={(settings) => { setMessage(""); setState(settings); }} />
+            <AuthForm message={message} onSignedIn={(settings) => { setMessage(""); setState(settings); }} />
           )}
         </section>
         <p className="mt-6 text-center text-xs text-muted-foreground">A little order for your music collection.</p>
@@ -63,7 +63,7 @@ export function AuthGate({ children }: { children: (settings: AppSettings) => Re
   );
 }
 
-function LoginForm({ message, onSignedIn }: { message: string; onSignedIn: (settings: AppSettings) => void }) {
+function AuthForm({ message, onSignedIn }: { message: string; onSignedIn: (settings: AppSettings) => void }) {
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [visible, setVisible] = React.useState(false);
@@ -92,12 +92,12 @@ function LoginForm({ message, onSignedIn }: { message: string; onSignedIn: (sett
       }
     } catch (error: unknown) {
       if (controller.signal.aborted) return;
-      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-        setError(loginAccepted
-          ? "We couldn’t confirm your session. Please try signing in again."
-          : "Incorrect username or password.");
+      if (loginAccepted) {
+        setError("We couldn’t confirm your session. Please try signing in again.");
       } else if (error instanceof ApiError && error.status === 429) {
-        setError("Too many sign-in attempts. Please wait a moment and try again.");
+        setError("Too many attempts. Please wait a moment and try again.");
+      } else if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        setError("Incorrect username or password.");
       } else {
         setError("Unable to sign in. Check your connection and try again.");
       }
@@ -135,10 +135,6 @@ function LoginForm({ message, onSignedIn }: { message: string; onSignedIn: (sett
           {busy ? <><Loader2 className="animate-spin" /> Signing in…</> : <>Sign in <ArrowRight /></>}
         </Button>
       </form>
-      <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-        <LockKeyhole aria-hidden="true" className="size-3.5" />
-        Your personal music workspace
-      </div>
     </>
   );
 }

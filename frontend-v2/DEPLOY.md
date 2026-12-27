@@ -3,7 +3,7 @@
 Unlike the old `frontend/` (raw static files), `frontend-v2/` is a Vite app that
 must be **built** first — `npm run build` emits a static bundle into
 `frontend-v2/dist/`. That `dist/` is what nginx serves. The app talks to the
-backend at **same-origin `/api`**, so nginx just needs to:
+backend at **same-origin `/api` and `/auth`**, so nginx just needs to:
 
 1. serve the built files, and
 2. **fall back to `index.html`** for unknown paths — because directories are
@@ -40,6 +40,10 @@ server {
         expires 1y;
         add_header Cache-Control "public, immutable";
         try_files $uri =404;
+    }
+
+    location /auth/ {
+        proxy_pass http://127.0.0.1:18080;
     }
 
     location /api/ {
@@ -148,7 +152,7 @@ cd frontend-v2
 VITE_API_TARGET=http://localhost:8080 npm run dev
 ```
 
-Then use http://localhost:5173 (Vite), which proxies `/api/*` to the container.
+Then use http://localhost:5173 (Vite), which proxies `/api/*` and `/auth/*` to the container.
 See `README.md` for more.
 
 ---

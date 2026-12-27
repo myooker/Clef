@@ -25,12 +25,11 @@ namespace clef {
         return mpIt == mp.end();
     }
 
-    std::string Application::userLogin(std::string_view username, std::string_view password) {
+    std::optional<std::string> Application::userLogin(std::string_view username, std::string_view password) {
         if (m_users.validatePassword(username, password)) {
             auto id = m_users.getUserId(username);
-            //CROW_LOG_WARNING << "id: " << id;
             return m_sessionStore.createSession(id);
         }
-        return "";
+        return {};
     }
 }
