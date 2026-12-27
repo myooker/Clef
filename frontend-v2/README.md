@@ -55,8 +55,8 @@ The UI uses the backend's in-memory, cookie-based sessions:
   creates the `clef` account and prints its generated password in the startup log.
 - After login, the UI checks `/api/settings` again to confirm that the cookie
   works. A successful login response alone does not open the editor.
-- All API fetches include credentials. An API **401**, including from uploads
-  or the heartbeat, unmounts the editor and shows sign-in again. Other failures
+- All API fetches include credentials. An API **401**, including from uploads,
+  unmounts the editor and shows sign-in again. Other failures
   do not get treated as an expired session. The current directory URL is kept.
 - Tokens and passwords are not stored in localStorage or sessionStorage.
   The password field is cleared after successful sign-in.
@@ -107,7 +107,7 @@ location /api/ {
 every tag showing its raw spelling).
 
 - `GET /api/settings` checks the session and supplies `mountpoint`, `clef_id`,
-  and `version`. The editor checks `GET /api/health` every minute.
+  and `version`.
 - `GET /api/list` lists the current directory. `GET /api/search` searches the
   library. `GET /api/files?path=…` returns audio tags or a picture preview.
 - `POST /api/directories` creates a folder, `PATCH /api/rename` renames a file

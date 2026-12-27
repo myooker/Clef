@@ -1,7 +1,6 @@
 import * as React from "react";
 import { Loader2, Search, Settings, X } from "lucide-react";
 import { Logo } from "./Logo";
-import { StatusIndicator } from "./StatusIndicator";
 import { SettingsDialog } from "./SettingsDialog";
 import { Button } from "@/components/ui/button";
 import { SimpleTooltip } from "@/components/ui/tooltip";
@@ -62,8 +61,6 @@ export function Header() {
             </button>
           )}
         </div>
-
-        <StatusIndicator />
 
         <SimpleTooltip label="Settings">
           <Button

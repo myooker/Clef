@@ -103,12 +103,6 @@ export const api = {
   checkSession: (signal?: AbortSignal) =>
     jsonGet<AppSettings>(`${API_BASE}/settings`, signal, false),
 
-  checkHealth: async (signal?: AbortSignal): Promise<boolean> => {
-    const res = await fetch(`${API_BASE}/health`, { signal, credentials: "include", cache: "no-store" });
-    notifyUnauthorized(res.status);
-    return res.ok;
-  },
-
   /**
    * List one directory via `/api/list`.
    *
