@@ -44,6 +44,7 @@ namespace clef::storage {
         }
 
         void scan(const std::filesystem::path &mountPoint, std::stop_token stop) const;
+        void scan(const std::filesystem::path &path, std::stop_token stop) const;
         json search(std::string_view query) const;
         void watch(const std::filesystem::path &mountPoint, std::stop_token stop);
     };

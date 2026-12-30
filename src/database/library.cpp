@@ -16,20 +16,24 @@
 namespace fs = std::filesystem;
 
 namespace clef::storage {
-    void Library::scan(const fs::path &mountPoint, std::stop_token stop) const {
-        CROW_LOG_INFO << "Library scan started on " << mountPoint;
+    void Library::scan(const fs::path &path, std::stop_token stop) const {
+        CROW_LOG_INFO << "Library scan started on " << path;
 
         SQLite::Database scanDatabase { m_database.getFilename(), SQLite::OPEN_READWRITE, 5000 };
 
         std::unordered_map<std::string, std::pair<std::int64_t, std::int64_t>> stored;
-        SQLite::Statement select { scanDatabase, "SELECT path, size, mtime FROM library" };
+        SQLite::Statement select { scanDatabase, R"(
+            SELECT path, size, mtime FROM library
+            WHERE path LIKE ?;
+        )" };
+        select.bind(1, path/"%");
         while (select.executeStep())
             stored[select.getColumn(0).getString()] = { select.getColumn(1).getInt64(), select.getColumn(2).getInt64() };
 
         std::vector<Entry> changed;
 
         std::error_code error;
-        fs::recursive_directory_iterator it { mountPoint, fs::directory_options::skip_permission_denied, error };
+        fs::recursive_directory_iterator it { path, fs::directory_options::skip_permission_denied, error };
         for (; it != fs::recursive_directory_iterator(); it.increment(error)) {
             if (stop.stop_requested()) return;
             if (it->is_symlink()) continue;
@@ -57,7 +61,7 @@ namespace clef::storage {
         }
 
         if (error) {
-            CROW_LOG_ERROR << "Library scan stopped at " << mountPoint << ": " << error.message();
+            CROW_LOG_ERROR << "Library scan stopped at " << path << ": " << error.message();
             return;
         }
 
