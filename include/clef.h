@@ -5,8 +5,6 @@
 #include <filesystem>
 #include <string_view>
 
-#include <SQLiteCpp/Database.h>
-
 #include "clefConstants.h"
 #include "database/tagHistory.h"
 #include "database/users.h"
@@ -27,7 +25,6 @@ namespace clef {
     private:
         SessionStore m_sessionStore {};
         fs::path m_databasePath { "data/database.db" };
-        SQLite::Database m_database;
         storage::Users m_users;
         storage::TagHistory m_tagHistory;
         storage::Library m_library;
@@ -48,10 +45,9 @@ namespace clef {
                     bool useClefId = defaultClefIdStatus,
                     int port = defaultPort) :
         m_databasePath { databasePath },
-        m_database { m_databasePath, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE, 5000 },
-        m_users { m_database },
-        m_tagHistory { m_database },
-        m_library { m_database },
+        m_users { m_databasePath },
+        m_tagHistory { m_databasePath },
+        m_library { m_databasePath },
         m_mappingPath { mappingPath },
         m_mountPoint { mountPoint },
         m_useClefId { useClefId },
@@ -65,7 +61,6 @@ namespace clef {
         Application &operator=(Application &&) = delete;
 
         SessionStore *getSessionStore() { return &m_sessionStore; }
-        SQLite::Database &getDatabase() { return m_database; }
         [[nodiscard]] const storage::TagHistory &getTagHistoryDB() const { return m_tagHistory; }
         [[nodiscard]] const storage::Users &getUsersDB() const { return m_users; }
         [[nodiscard]] const storage::Library &getLibrary() const { return m_library; }

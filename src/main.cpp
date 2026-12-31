@@ -107,9 +107,16 @@ int main (int argc, char **argv) {
 
     std::jthread scanner { [&](std::stop_token stop) {
         try {
-            application->getLibrary().scan(application->getMountPoint(), stop);
+            const auto &library { application->getLibrary() };
+            const auto mountpoint { application->getMountPoint() };
+
+            library.scan(mountpoint, stop);
+            if (stop.stop_requested()) return;
+
+            clef::storage::Watcher watcher { library };
+            watcher.run(mountpoint, stop);
         } catch (std::exception &e) {
-            CROW_LOG_ERROR << "Library scan failed: " << e.what();
+            CROW_LOG_ERROR << "Library initialScan failed: " << e.what();
         }
     } };
 
