@@ -12,13 +12,13 @@ namespace clef::storage {
     class Users {
     private:
         static constexpr std::string_view m_tableName { "users" };
-        SQLite::Database &m_database;
+        SQLite::Database m_database;
         void createAdminUser() const;
         [[nodiscard]] std::string hashPassword(std::string_view password) const;
         [[nodiscard]] bool compareHash(std::string_view hash, std::string_view password) const;
     public:
-        explicit Users(SQLite::Database &database)
-            : m_database(database) {
+        explicit Users(const std::filesystem::path &database)
+            : m_database(database, SQLite::OPEN_READWRITE | SQLite::OPEN_CREATE, 5000) {
             m_database.exec(R"(
                 CREATE TABLE IF NOT EXISTS users (
                     id           INTEGER  PRIMARY KEY,
