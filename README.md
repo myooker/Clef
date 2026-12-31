@@ -1,8 +1,6 @@
 <img src="frontend-v2/public/logo.svg" align="right" height="75px"></a>
 # Clef
 
-Work in progress - not stable yet (especially change history), expect some funny bugs.
-
 Clef is a self-hosted music metadata editor that you run with Docker and access from your browser. It supports tag normalization, multi-valued tag, and change history with undo.
 
 # Features
@@ -13,33 +11,55 @@ Clef is a self-hosted music metadata editor that you run with Docker and access 
 - Easy setup
 - Browser-based
 
-# Building
+# Run with Docker
 
-```bash
-git pull https://github.com/myooker/Clef.git
-cd Clef
-```
+Choose one of the methods below. Docker downloads the [Clef image](https://hub.docker.com/r/myooker/clef) automatically.
 
-Example `docker-compose.yml`:
+## Docker Compose
+
+Save this as `docker-compose.yaml`:
+
 ```yaml
 services:
-  Clef:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-    ports:
-      - "8080:80"
-    volumes:
-      - /path/to/music:/music
+  clef:
+    image: myooker/clef:1.0.0
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - "/path/to/music:/music"
+      - clef-data:/data
+
+volumes:
+  clef-data:
 ```
+
+From the directory containing `docker-compose.yaml`, run:
 
 ```bash
-docker compose build
 docker compose up -d
+docker compose logs -f clef
 ```
 
-The application should be accessible on `localhost:8080`.
+## Docker CLI
+
+```bash
+docker run -d \
+  --name clef \
+  --restart unless-stopped \
+  -p 127.0.0.1:8080:80 \
+  -v "/path/to/music:/music" \
+  -v clef-data:/data \
+  myooker/clef:1.0.0
+
+docker logs -f clef
+```
+
+## First login
+
+On first startup, Clef prints the generated password for the `clef` administrator account in the logs.
+
+Open [http://localhost:8080](http://localhost:8080) on the Docker host and sign in.
 
 # About AI usage
 
