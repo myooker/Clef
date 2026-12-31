@@ -36,9 +36,6 @@ namespace clef::routes {
             std::string username { reqbody.value("username", clef::jsonMissingValue.data()) };
             std::string password { reqbody.value("password", clef::jsonMissingValue.data()) };
 
-            CROW_LOG_WARNING << utils::getFunctionName() << username;
-            CROW_LOG_WARNING << utils::getFunctionName() << password;
-
             if (application.getUsersDB().createUser(username, password)) {
                 CROW_LOG_WARNING << utils::getFunctionName() << username << " is created successfully";
                 return crow::response { 200 };
