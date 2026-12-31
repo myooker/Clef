@@ -4,7 +4,7 @@
 #include <string_view>
 
 namespace clef {
-    inline constexpr std::string_view version { "0.0.1" };
+    inline constexpr std::string_view version { "1.0.0" };
     inline constexpr std::string_view name { "Clef" };
     inline constexpr std::string_view jsonMissingValue { "__json_missing_value" };
     inline constexpr std::string_view defaultDatabasePath { "data/database.db" };

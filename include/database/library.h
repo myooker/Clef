@@ -4,9 +4,12 @@
 #include <filesystem>
 #include <stop_token>
 #include <string>
+#include <unistd.h>
+#include <unordered_set>
 #include <nlohmann/json.hpp>
 
 #include <SQLiteCpp/SQLiteCpp.h>
+#include <sys/inotify.h>
 
 namespace clef::storage {
     using json = nlohmann::json;
@@ -44,9 +47,35 @@ namespace clef::storage {
         }
 
         void scan(const std::filesystem::path &mountPoint, std::stop_token stop) const;
-        void scan(const std::filesystem::path &path, std::stop_token stop) const;
-        json search(std::string_view query) const;
-        void watch(const std::filesystem::path &mountPoint, std::stop_token stop);
+        [[nodiscard]] json search(std::string_view query) const;
+        [[nodiscard]] std::vector<std::string> getDirectories() const;
+    };
+
+    class Watcher {
+    private:
+        const Library &m_library;
+        const int m_fd { inotify_init1(IN_NONBLOCK) };
+        static constexpr uint32_t m_mask =
+            IN_ONLYDIR | IN_CREATE | IN_CLOSE_WRITE | IN_DELETE | IN_MODIFY | IN_MOVED_FROM | IN_MOVED_TO | IN_DELETE_SELF | IN_DONT_FOLLOW;
+
+        std::unordered_map<int, std::string> m_paths {};
+        std::unordered_map<uint32_t, std::string> m_pendingMoves {};
+        std::unordered_set<std::string> m_dirtyDirectories {};
+
+        int addWatch(std::string_view);
+        void addSubtreeWatches(std::string_view);
+        void removeSubtreeWatches(std::string_view);
+        void removeAllWatches();
+        void updateSubtreeWatcher(std::string_view, std::string_view);
+    public:
+        explicit Watcher(const Library &lib)
+            : m_library(lib) {}
+
+        ~Watcher() {
+            close(m_fd);
+        }
+
+        void run(const std::filesystem::path &mountPoint, std::stop_token stop);
     };
 }
 
