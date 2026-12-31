@@ -1,8 +1,9 @@
-FROM alpine:3.20 as build
+FROM alpine:3.20 AS build
 
 LABEL authors="myooker"
 
-RUN apk add --no-cache \
+RUN --mount=type=bind,source=docker/apk-add,target=/tmp/apk-add \
+    sh /tmp/apk-add \
     git \
     build-base \
     cmake \
@@ -52,7 +53,8 @@ RUN npm run build
 
 FROM alpine:3.20
 
-RUN apk add --no-cache \
+RUN --mount=type=bind,source=docker/apk-add,target=/tmp/apk-add \
+    sh /tmp/apk-add \
     nginx \
     inotify-tools \
     curl \
